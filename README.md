@@ -1,26 +1,40 @@
 # Apptochain
 
-Token management, liquidity monitoring and AI agents for Web3 project teams. Launching on BNB Chain, with Base and Ethereum next.
+Website for Apptochain's smart contract review service: code reviews, whitepaper help and launch preparation for Web3 teams.
 
 ## What's in this repo
 
-- `index.html`: the full Apptochain website and dashboard in one file
-  - Landing page that explains Apptochain, the AI agents and the roadmap
-  - Wallet connect (MetaMask, Trust Wallet, Binance Wallet, OKX and other browser wallets) or watch-only address
-  - Dashboard: liquidity pools, treasury wallets, vesting schedules, alert rules
-  - On-chain reads through the connected wallet: native balances, token balances, total supply
-  - How-to guide and FAQ
+- `index.html`: the whole website in one file
+  - Eight service pages
+  - Quick check: looks for twelve warning signs in Solidity code, in the visitor's browser
+  - Sample report on a practice contract
+  - Pricing, guides and a project brief form
+- `Whitepaper.pdf` and `Apptochain Whitepaper.pdf`: the October 2026 whitepaper for the Apptochain token management platform
 
-## Run it
+## Put it online with Vercel
 
-Open `index.html` in a browser, or publish it with GitHub Pages or Vercel.
+1. In Vercel, add a new project and import this repository.
+2. Choose "Other" as the framework. Leave the build command and output folder empty.
+3. Deploy. Vercel serves `index.html` as the home page.
+
+## Settings
+
+Near the start of the main script in `index.html` there is one line of owner settings:
+
+```js
+const SET={email:'',whatsapp:'',telegram:'',scanner:''};
+```
+
+Fill one in and its button appears on the site.
+
+- `email`, `whatsapp`, `telegram`: where clients send their project brief
+- `scanner`: address of your own ChainAudit server, which turns on the "Run full scan" button
 
 ## Notes
 
-- Apptochain is read-only. It never requests a signature, a transaction or a spending approval.
-- Workspace data is saved in the visitor's browser.
-- AI agents launch with Phase 2 of the roadmap.
-- Apptochain has no token. Nothing on this site is financial advice.
+- The quick check matches patterns only. A clean result does not mean a contract is safe.
+- The site never asks for a seed phrase, a private key or a wallet connection.
+- Briefs are not stored or sent by the site itself.
 
 ## Community
 
