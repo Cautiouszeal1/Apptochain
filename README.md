@@ -1,40 +1,77 @@
 # Apptochain
 
-Website for Apptochain's smart contract review service: code reviews, whitepaper help and launch preparation for Web3 teams.
+A smart contract audit platform: an automatic Solidity scanner, live token checks, a saved workspace, reports, a problem library and audit requests.
 
-## What's in this repo
+## What it does
 
-- `index.html`: the whole website in one file
-  - Eight service pages
-  - Quick check: looks for twelve warning signs in Solidity code, in the visitor's browser
-  - Sample report on a practice contract
-  - Pricing, guides and a project brief form
-- `Whitepaper.pdf` and `Apptochain Whitepaper.pdf`: the October 2026 whitepaper for the Apptochain token management platform
+- **Scanner.** Paste code, upload `.sol` files or enter a contract address. It looks for 57 known problems, gives a score, lists what the owner can do and shows who can call each function. Pasted and uploaded code stays in the visitor's browser.
+- **Token check.** Reads a token on BNB Chain, Ethereum or Base: owner, upgradeability, powers found in the code, and liquidity.
+- **Workspace.** Saved scans and notes on what is fixed, kept in the visitor's browser.
+- **Reports.** Practice reports now, client audits when you add them, and a fingerprint check for any contract.
+- **Library.** Every check explained, with risky and safer code.
+- **Requests.** Visitors ask for an audit and attach their scan.
 
 ## Put it online with Vercel
 
 1. In Vercel, add a new project and import this repository.
 2. Choose "Other" as the framework. Leave the build command and output folder empty.
-3. Deploy. Vercel serves `index.html` as the home page.
+3. Deploy.
 
-## Settings
+The scanner, token check, workspace, reports and library work straight away.
 
-Near the start of the main script in `index.html` there is one line of owner settings:
+## Optional settings
 
-```js
-const SET={email:'',whatsapp:'',telegram:'',scanner:''};
-```
+Add these in Vercel under Project, Settings, Environment Variables, then redeploy.
 
-Fill one in and its button appears on the site.
+### Receive audit requests on Telegram
 
-- `email`, `whatsapp`, `telegram`: where clients send their project brief
-- `scanner`: address of your own ChainAudit server, which turns on the "Run full scan" button
+| Name | Value |
+| --- | --- |
+| `TELEGRAM_BOT_TOKEN` | The token you get from @BotFather when you create a bot |
+| `TELEGRAM_CHAT_ID` | The chat where requests should arrive |
 
-## Notes
+To find the chat ID, send your new bot any message, then open `https://api.telegram.org/bot<your token>/getUpdates` and copy the number after `"chat":{"id":`.
 
-- The quick check matches patterns only. A clean result does not mean a contract is safe.
-- The site never asks for a seed phrase, a private key or a wallet connection.
-- Briefs are not stored or sent by the site itself.
+Until these are set, visitors get a ready-made message to copy and send on Telegram themselves.
+
+### AI second look
+
+| Name | Value |
+| --- | --- |
+| `ANTHROPIC_API_KEY` | Your own key. Every review is charged to it |
+| `AI_REVIEW` | `on` |
+| `AI_PER_HOUR` | Optional. Reviews allowed for each visitor per hour. Default 5 |
+| `AI_PER_DAY` | Optional. Reviews allowed in total per day. Default 100 |
+| `AI_MODEL` | Optional. Default `claude-sonnet-5-5` |
+
+The limits are kept in memory, so treat them as approximate. Set a spending limit on the key as well.
+
+### More contract source code
+
+`ETHERSCAN_API_KEY` is optional. When Sourcify has no source code for a contract, Etherscan is tried next.
+
+Never put a key or token in the code. This repository is public.
+
+## Add a client report
+
+Edit `js/reports.js`. The comment at the top shows the format. Publish a client's report only with their permission.
+
+## Files
+
+- `index.html`, `styles.css`: the pages and their look
+- `js/engine.js`: the scanner
+- `js/library.js`: the 57 checks, with examples
+- `js/reports.js`: the report list
+- `js/app.js`: the screens
+- `api/`: the server functions Vercel runs
+- `vercel.json`: security headers
+- `tests/`: run `node tests/engine.test.js` and `node tests/api.test.js`
+
+`Whitepaper.pdf` and `Apptochain Whitepaper.pdf` describe the earlier Apptochain token management platform.
+
+## Limits
+
+A scan finds known patterns. It is not an audit, it can't prove that a contract is safe, and it is not investment advice.
 
 ## Community
 

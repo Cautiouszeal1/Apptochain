@@ -4,333 +4,173 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Apptochain</title>
-<meta name="claude:search" content="Multi-page website for Apptochain, a smart contract review service for teams moving apps on-chain. Visitors browse eight services, run a Solidity warning-sign check in the browser, read a sample review report, pricing notes and guides, and build a project brief to copy. Prussian blue, carmine and white, set in a serif.">
-<meta name="description" content="Apptochain reviews smart contracts, token rules and whitepapers before launch, and explains every problem in plain words.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 38 38' fill='none' stroke-width='4'%3E%3Crect x='2' y='10' width='18' height='18' rx='2' stroke='%23c1121f'/%3E%3Ccircle cx='26' cy='19' r='9' stroke='%230b4f8a'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
-<style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#eef0f4);--soft:light-dark(#4a5160,#b3bac7);--line:light-dark(#cfd4dc,#343b47);--red:light-dark(#c1121f,#ff7a80);--blue:light-dark(#0b4f8a,#8cc4f5);--field:light-dark(#0b4f8a,#0a3c69);--fire:light-dark(#b50f1b,#8e0d17);--wash:light-dark(#fbe9ea,#3a171b)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-html{scroll-padding-top:16px}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Literata,Georgia,serif;overflow-x:clip}
-h1,h2,h3{font-weight:600;line-height:1.1;margin:0;text-wrap:balance}h1{font-size:clamp(36px,5vw,52px);line-height:1.05}h1:focus{outline:none}
-h2{font-size:clamp(28px,4vw,40px)}h3{font-size:22px}p{margin:0;max-width:66ch}a{color:inherit}
-.in{max-width:1240px;margin:auto;padding-inline:clamp(16px,4vw,40px)}section{padding-block:clamp(48px,7vw,88px)}.lead{margin-top:18px;font-size:18px}
-.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(28px,5vw,64px)}
-.acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
-.btn{display:inline-flex;align-items:center;min-height:46px;padding:8px 20px;border:2px solid #c1121f;border-radius:3px;background:#c1121f;color:#fff;font:600 16px Literata,Georgia,serif;text-decoration:none;cursor:pointer}.btn:hover{background:#960d17}
-.alt{background:none;color:var(--ink);border-color:var(--ink)}.alt:hover{background:var(--ink);color:var(--bg)}
-.field{background:var(--field);color:#fff}.fire{background:var(--fire);color:#fff}
-:is(.field,.fire) .btn{background:#fff;border-color:#fff;color:#0b4f8a}:is(.field,.fire) .btn:hover{background:#dbe8f3}.fire .btn{color:#960d17}:is(.field,.fire) .alt{background:none;color:#fff}:is(.field,.fire) .alt:hover{background:#fff;color:#0b4f8a}
-.sheet{background:var(--bg);color:var(--ink);border:2px solid var(--ink);padding:clamp(18px,2.6vw,32px)}.tag{color:var(--red);font-weight:600}.note{font-size:15px;color:var(--soft)}
-.rows{list-style:none;margin:18px 0 0;padding:0;border-top:2px solid currentColor}.rows>li{padding:14px 0;border-bottom:1px solid var(--line)}
-pre,.code{font-family:ui-monospace,Menlo,Consolas,monospace}
-:focus-visible{outline:3px solid var(--blue);outline-offset:3px}:is(.field,.fire) :focus-visible{outline-color:#fff}
-@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
+<meta name="claude:search" content="Apptochain is a smart contract audit platform. People paste, upload or look up Solidity code and get a security score, problems ranked by harm, owner powers and who can call each function. It also has token checks, a saved workspace, practice reports, a library of 57 problems and audit requests. Gold, black and white, with a dark code console.">
+<meta name="description" content="Scan Solidity smart contracts for 57 known problems, see what the owner can do, check live tokens and request a human audit.">
+<meta property="og:title" content="Apptochain: smart contract scanner and audits">
+<meta property="og:description" content="Paste a contract and get a security score, ranked problems and plain-English fixes.">
+<meta name="theme-color" content="#14161a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f3ba2f'/%3E%3Cpath d='M9 22 16 8l7 14M11.5 17h9' stroke='%231a1405' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
-
-<style>
-header .in{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 28px;padding-block:12px}
-.logo{display:flex;align-items:center;gap:10px;min-height:44px;font-size:23px;font-weight:600;text-decoration:none}
-nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{display:flex;align-items:center;min-height:44px;font-size:16px;text-decoration:none}nav a:hover{text-decoration:underline}
-nav a[aria-current]{text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:3px;text-underline-offset:7px}
-</style>
-<header><div class="in">
-<a class="logo" href="#top"><svg width="38" height="26" viewBox="0 0 38 26" fill="none" stroke-width="4" aria-hidden="true"><rect x="2" y="4" width="18" height="18" rx="2" stroke="var(--red)"/><circle cx="26" cy="13" r="9" stroke="var(--blue)"/></svg>Apptochain</a>
-<nav aria-label="Main"><a href="#services">Services</a><a href="#check">Quick check</a><a href="#sample">Sample report</a><a href="#pricing">Pricing</a><a href="#guides">Guides</a><a href="#brief">Start a brief</a></nav>
+<header class="top"><div class="in">
+  <a class="logo" href="#top"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#f3ba2f"/><path d="M9 22 16 8l7 14M11.5 17h9" stroke="#1a1405" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Apptochain</a>
+  <nav class="wide" aria-label="Main"><a href="#scan">Scanner</a><a href="#token">Token check</a><a href="#workspace">Workspace</a><a href="#reports">Reports</a><a href="#library">Library</a><a href="#services">Services</a></nav>
+  <a class="btn gold small" href="#request">Request an audit</a>
 </div></header>
+
 <main>
-
-<style>
-.hero .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,64px);align-items:center}
-.code div{display:grid;grid-template-columns:34px minmax(0,1fr);font-size:14px;line-height:1.5;padding:3px 0;white-space:pre-wrap;overflow-wrap:anywhere}
-.code i{font-style:normal;color:var(--soft)}.code .hit{background:var(--wash)}.code .hit i{color:var(--red);font-weight:700}
-.code em{grid-column:2;justify-self:end;width:min(100%,330px);margin:5px 10px 6px 0;padding-top:5px;border-top:2px solid var(--red);font:400 14.5px/1.4 Literata,Georgia,serif;color:var(--red)}
-.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px clamp(24px,4vw,56px);margin-top:36px}
-.cols h3{padding-bottom:12px;border-bottom:4px solid var(--red)}.cols p{margin:14px 0 8px;color:var(--soft)}
-.cols a{display:flex;align-items:center;min-height:50px;border-bottom:1px solid var(--line);font-size:18px;font-weight:600;text-decoration:none}.cols a:hover{text-decoration:underline}
-.peek{background:var(--wash)}.peek .rows{margin-top:0;border:0}.peek .rows>li{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px}.peek .rows>li:last-child{border:0;padding-bottom:0}.peek .rows>li:first-child{padding-top:0}
-.steps{list-style:none;margin:36px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px}
-.steps li{border-top:6px solid var(--blue);padding-top:16px}.steps li:last-child{border-color:var(--red)}.steps p{margin-top:8px;font-size:16px;color:var(--soft)}
-.never{margin-top:44px;padding-top:24px;border-top:2px solid var(--ink);font-size:20px;max-width:none}
-@media(max-width:860px){.hero .in,.cols,.steps{grid-template-columns:minmax(0,1fr)}}
-</style>
+<!-- Home -->
 <div class="view" id="top">
-<section class="hero field"><div class="in">
-<div><h1>Find the flaw before your contract goes live</h1>
-<p class="lead">Apptochain reviews the code, token rules and documents behind apps that are moving on-chain, then explains every problem in words your whole team can act on.</p>
-<div class="acts"><a class="btn" href="#brief">Start a brief</a><a class="btn alt" href="#check">Try the quick check</a></div></div>
-<div class="sheet"><div class="code">
-<div><i>1</i><span>function withdraw() external {</span></div>
-<div><i>2</i><span>  uint owed = balance[msg.sender];</span></div>
-<div class="hit"><i>3</i><span>  (bool ok,) = msg.sender.call{value: owed}("");</span><em>Money leaves first. The receiver can call withdraw again before line 5 runs.</em></div>
-<div><i>4</i><span>  require(ok);</span></div>
-<div class="hit"><i>5</i><span>  balance[msg.sender] = 0;</span><em>Too late. Moving this line above line 3 closes the hole.</em></div>
-<div><i>6</i><span>}</span></div></div></div>
-</div></section>
-<section><div class="in"><h2>Choose the help you need</h2><div class="cols" id="cols"></div></div></section>
-<section class="peek"><div class="in two">
-<div><h2>See a finished report before you ask for one</h2><p class="lead">We reviewed a small practice contract and wrote it up in full. It shows how we rank problems, explain the harm and suggest repairs.</p><div class="acts"><a class="btn" href="#sample">Read the sample report</a></div></div>
-<div class="sheet"><ul class="rows" id="peek"></ul></div>
-</div></section>
-<section><div class="in"><h2>From first note to final report</h2>
-<ol class="steps"><li><h3>Tell us the shape</h3><p>Send a short brief: what it does, which chain, and when you hope to launch.</p></li>
-<li><h3>Agree the limits</h3><p>We list exactly which files are covered, the price and the dates.</p></li>
-<li><h3>Review and fix</h3><p>You receive findings ranked by harm, each with a suggested repair.</p></li>
-<li><h3>Recheck and close</h3><p>We read your fixes and record what is solved and what remains.</p></li></ol>
-<p class="never"><strong>We never ask for a seed phrase or private key.</strong> A review needs source code, never your wallet. Anyone asking for either in our name is not us.</p></div></section>
+  <section class="hero"><div class="in">
+    <div class="pitch"><h1>Scan your smart contract before someone attacks it</h1>
+      <p>Paste Solidity code and get a security score, every problem ranked by harm, and a plain-English fix for each. It’s free, and pasted code stays in your browser.</p></div>
+    <div class="console" id="console-home"></div>
+  </div></section>
+
+  <section><div class="in">
+    <h2>What you get from one scan</h2>
+    <p class="lead">These are live results for Piggy Vault, a practice contract we wrote with mistakes in it.</p>
+    <div class="show" id="show"></div>
+  </div></section>
+
+  <section class="panel"><div class="in duo">
+    <div><h2>See what a token’s owner can still do</h2>
+      <p class="lead">Many launch tokens leave one wallet with special powers. Every scan lists them in plain words, so a team can fix them and a buyer can decide.</p>
+      <div class="acts"><a class="btn" href="#token">Check a live token</a></div></div>
+    <div id="show-powers"></div>
+  </div></section>
+
+  <section><div class="in">
+    <h2>When a scan isn’t enough, ask for a person</h2>
+    <p class="lead">Scanners match patterns. They can’t tell whether your rules are fair. Our practice report shows a serious problem the scanner missed and a reader found.</p>
+    <ol class="steps"><li><h3>Send the scan</h3><p>Your results go with the request, so the scope is clear from the start.</p></li><li><h3>Agree the quote</h3><p>It names the files, the price and the dates before work begins.</p></li><li><h3>Fix and recheck</h3><p>You get ranked findings. We read your repairs and record what is solved.</p></li><li><h3>Show the result</h3><p>If you agree, the report is listed with a code fingerprint anyone can check.</p></li></ol>
+    <div class="acts"><a class="btn gold" href="#request">Request an audit</a><a class="btn line" href="#report-p001">Read the practice report</a></div>
+  </div></section>
+
+  <section class="ink"><div class="in duo">
+    <div><h2>57 checks, all explained</h2><p class="lead">The library shows risky code beside safer code for every check the scanner runs.</p><div class="acts"><a class="btn gold" href="#library">Open the library</a></div></div>
+    <div id="show-library" class="bars"></div>
+  </div></section>
 </div>
 
-<style>
-.svc{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,5fr) minmax(0,4fr);gap:8px clamp(20px,3vw,44px);padding:22px 0;border-bottom:1px solid var(--line)}
-.group{margin-top:56px}.group:first-child{margin-top:0}.group>h2{padding-bottom:16px;border-bottom:2px solid var(--ink)}
-.crumb{margin-bottom:12px}.sheet h2{font-size:26px;margin:8px 0 10px}.sheet .note{margin-top:16px}
-.side h3{margin-bottom:6px}.side p+h3{margin-top:26px}.big>li{font-size:19px}
-.others{display:flex;flex-wrap:wrap;gap:0 26px;margin-top:12px}.others a{display:flex;align-items:center;min-height:44px}
-@media(max-width:860px){.svc{grid-template-columns:minmax(0,1fr)}}
-</style>
+<!-- Scanner -->
+<div class="view" id="scan" hidden><section class="tight"><div class="in">
+  <h1>Scanner</h1>
+  <div class="console" id="console-scan"></div>
+  <div id="result" class="result"></div>
+</div></section></div>
+
+<!-- Token check -->
+<div class="view" id="token" hidden><section class="tight"><div class="in">
+  <h1>Token check</h1>
+  <p class="lead">Enter a token’s contract address. Apptochain reads the blockchain and shows who controls it, which powers its code contains and how much liquidity it has.</p>
+  <form id="token-form" class="ask">
+    <div><label for="token-chain">Network</label><select id="token-chain"><option value="56">BNB Chain</option><option value="1">Ethereum</option><option value="8453">Base</option></select></div>
+    <div class="grow"><label for="token-address">Contract address</label><input id="token-address" placeholder="0x…" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text"></div>
+    <button class="btn gold">Check token</button>
+  </form>
+  <p class="note">Try one: <button class="link" type="button" data-try="56:0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c">Wrapped BNB</button> <button class="link" type="button" data-try="1:0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2">Wrapped Ether</button></p>
+  <div id="token-result" class="result" aria-live="polite"></div>
+</div></section></div>
+
+<!-- Workspace -->
+<div class="view" id="workspace" hidden><section class="tight"><div class="in">
+  <h1>Workspace</h1>
+  <p class="lead">Your saved scans and audit requests. They’re kept in this browser on this device, and nobody else can see them.</p>
+  <div id="work"></div>
+</div></section></div>
+
+<!-- Reports -->
+<div class="view" id="reports" hidden><section class="tight"><div class="in">
+  <h1>Reports</h1>
+  <p class="lead">Client audits appear here once the client agrees to publish. Until then, the practice reports show what you’d receive.</p>
+  <div class="chips" id="report-filter" role="group" aria-label="Show"></div>
+  <div id="report-list"></div>
+  <div class="verify"><h2>Is this the code that was reviewed?</h2>
+    <p class="lead">Changing one character changes a contract’s fingerprint. Choose the contract’s file or paste its code to see whether it matches a report here.</p>
+    <label for="verify-code">Contract code</label><textarea id="verify-code" class="mono" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+    <div class="acts"><button class="btn" id="verify-go">Check fingerprint</button><label class="btn line file">Choose a file<input type="file" id="verify-file" accept=".sol,.txt" multiple></label></div>
+    <div id="verify-result" aria-live="polite"></div></div>
+</div></section></div>
+<div class="view" id="report" data-nav="reports" hidden><section class="tight"><div class="in" id="report-body"></div></section></div>
+
+<!-- Library -->
+<div class="view" id="library" hidden><section class="tight"><div class="in">
+  <h1>Problem library</h1>
+  <p class="lead">Every check the scanner runs, with what can go wrong, how to fix it, and risky code beside safer code.</p>
+  <div class="ask"><div class="grow"><label for="lib-search">Search</label><input id="lib-search" type="search" placeholder="For example, owner or signature"></div><div><label for="lib-cat">Topic</label><select id="lib-cat"></select></div></div>
+  <div class="chips" id="lib-sev" role="group" aria-label="Severity"></div>
+  <p id="lib-count" class="note" aria-live="polite"></p>
+  <div id="lib-list"></div>
+</div></section></div>
+
+<!-- Services -->
 <div class="view" id="services" hidden>
-<section class="field"><div class="in"><h1>Eight ways we can help</h1><p class="lead">Take one or combine several. Open any service to see what we look for, what you send and what you get back.</p></div></section>
-<section><div class="in" id="list"></div></section>
-</div>
-<div id="pages"></div>
-
-<style>
-label{display:block;font-weight:600;margin-bottom:6px}
-textarea,input,select{width:100%;min-height:46px;padding:10px 12px;border:1.5px solid var(--soft);border-radius:3px;background:var(--bg);color:var(--ink);font:16px/1.5 Literata,Georgia,serif}
-#src{height:520px;font-family:ui-monospace,Menlo,Consolas,monospace;resize:vertical}#check .two{margin-top:30px}
-#sum{font-size:24px;font-weight:600;line-height:1.2}#out>li{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px}#out b{display:block}#out p{font-size:16px;color:var(--soft)}#out small{display:block;font-size:14px;color:var(--soft)}.calm{color:var(--blue);font-weight:600}
-#signs{columns:3;column-gap:40px;padding:0;margin:20px 0 0;list-style:none}#signs li{padding:9px 0;border-bottom:1px solid var(--line);break-inside:avoid}
-@media(max-width:860px){#src{height:320px}#signs{columns:1}}
-</style>
-<div class="view" id="check" hidden><section><div class="in">
-<h1>Check a contract in seconds</h1>
-<p class="lead">Paste Solidity code to look for twelve warning signs. It runs in your browser, and the code is not sent anywhere. It matches patterns only, so a clean result does not mean a contract is safe.</p>
-<div class="two"><div><label for="src">Solidity source</label>
-<textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off">pragma solidity ^0.8.20;
-
-// Practice contract with deliberate mistakes
-contract Piggy {
-  mapping(address => uint) balance;
-  address owner = msg.sender;
-
-  function deposit() external payable {
-    balance[msg.sender] += msg.value;
-  }
-
-  function withdraw() external {
-    uint owed = balance[msg.sender];
-    (bool ok,) = msg.sender.call{value: owed}("");
-    require(ok);
-    balance[msg.sender] = 0;
-  }
-
-  function sweep() external {
-    require(tx.origin == owner);
-    payable(owner).transfer(address(this).balance);
-  }
-}</textarea>
-<div class="acts"><button class="btn" id="run">Check code</button><button class="btn alt" id="clear">Clear</button></div>
-<div id="deep" hidden style="margin-top:28px"><button class="btn alt" id="full">Run full scan</button><p class="note" style="margin-top:10px">The full scan sends this code to our scanner, which runs on the open-source ChainAudit tool. It is automated and does not replace a review.</p></div></div>
-<div><div aria-live="polite"><div id="sum"></div><ul class="rows" id="out"></ul></div><div id="deepout" aria-live="polite" style="margin-top:32px"></div></div></div>
-<h2 style="margin-top:64px">The twelve signs</h2><ul id="signs"></ul>
-</div></section></div>
-
-<style>
-#sample .g{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(28px,5vw,64px)}
-#listing{border-block:2px solid var(--ink);padding-block:12px}#listing em{border:0;margin:0 10px 2px 0;padding:0;text-align:right}
-.find{padding:26px 0;border-bottom:1px solid var(--line)}.find:first-child{padding-top:0}.find h2{font-size:26px;margin:6px 0 10px}.find pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.55;margin:10px 0;padding:14px;border:1.5px solid var(--line)}.find p+p{margin-top:10px}
-@media(max-width:860px){#sample .g{grid-template-columns:minmax(0,1fr)}}
-</style>
-<div class="view" id="sample" hidden>
-<section class="fire"><div class="in"><h1>What a finished report looks like</h1><p class="lead">This sample covers Piggy, a 23-line savings contract written for this page with mistakes left in on purpose. It is not client work.</p></div></section>
-<section><div class="in g"><div><h3 style="margin-bottom:14px">The code we read</h3><div class="code" id="listing"></div></div><div id="finds"></div></div></section>
-<section class="peek"><div class="in two"><h2>One problem here needs a person to spot it</h2><p>Put Piggy through the quick check and it points at line 21 too, but only because of how the money is sent. It cannot tell that the owner should never be able to take savers’ deposits. Nothing in the code is written wrongly. The rule itself is the problem, and judging rules is what a review adds.</p></div></section>
+  <section class="tight"><div class="in"><h1>Audits and services</h1><p class="lead">Work done by people, for when a scan isn’t enough. Each job gets its own quote.</p><div id="service-list"></div></div></section>
+  <section class="panel"><div class="in duo"><div><h2>What shapes your quote</h2><p class="lead">Price follows size and risk, so we look first and quote second.</p><div class="acts"><a class="btn gold" href="#request">Ask for a quote</a></div></div>
+    <dl class="facts"><div><dt>Amount of code</dt><dd>One short contract costs less than many that call each other.</dd></div><div><dt>Outside connections</dt><dd>Price feeds, bridges and other protocols add work.</dd></div><div><dt>Readiness</dt><dd>Finished code with passing tests is quicker to review.</dd></div><div><dt>Documents</dt><dd>Improving a clear draft is a smaller job than starting from notes.</dd></div></dl></div></section>
 </div>
 
-<style>
-table{width:100%;border-collapse:collapse;margin-top:26px}th,td{text-align:start;vertical-align:top;padding:16px 20px 16px 0;border-bottom:1px solid var(--line)}thead th{border-bottom:2px solid var(--ink)}
-.qa{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px clamp(28px,5vw,64px);margin-top:30px}.qa p{margin-top:8px;color:var(--soft)}
-@media(max-width:700px){.stack thead{display:none}.stack tr{display:block;padding:16px 0;border-bottom:1px solid var(--line)}.stack th,.stack td{display:block;border:0;padding:2px 0}.stack td::before{content:attr(data-l)": ";font-weight:600}.qa{grid-template-columns:minmax(0,1fr)}}
-</style>
-<div class="view" id="pricing" hidden>
-<section class="field"><div class="in two"><div><h1>You get a fixed quote before work starts</h1><p class="lead">Price follows the size and risk of the job, so we look first and quote second.</p><div class="acts"><a class="btn" href="#brief">Ask for a quote</a></div></div>
-<div class="sheet"><h3>Every quote states</h3><ul class="rows"><li><strong>Coverage:</strong> the exact files and version</li><li><strong>Price:</strong> one figure for the whole job</li><li><strong>Dates:</strong> start, first report and recheck</li><li><strong>Rechecks:</strong> how many are included</li></ul></div></div></section>
-<section><div class="in"><h2>What makes a job smaller or bigger</h2>
-<table class="stack"><thead><tr><th scope="col">What we look at</th><th scope="col">Smaller job</th><th scope="col">Bigger job</th></tr></thead><tbody>
-<tr><th scope="row">Amount of code</th><td data-l="Smaller job">One short contract</td><td data-l="Bigger job">Many contracts that call each other</td></tr>
-<tr><th scope="row">Outside connections</th><td data-l="Smaller job">Stands alone</td><td data-l="Bigger job">Relies on price feeds, bridges or other protocols</td></tr>
-<tr><th scope="row">Readiness</th><td data-l="Smaller job">Tests pass and the design is written down</td><td data-l="Bigger job">Features are still changing</td></tr>
-<tr><th scope="row">Documents</th><td data-l="Smaller job">One clear draft to improve</td><td data-l="Bigger job">Notes and calls to turn into a first draft</td></tr></tbody></table></div></section>
-<section class="peek"><div class="in"><h2>Questions people ask first</h2><div class="qa">
-<div><h3>What if we change the code after the report?</h3><p>The report covers one exact version. Any later change needs another look, even a small one.</p></div>
-<div><h3>Is the quick check enough on its own?</h3><p>No. It looks for twelve patterns. It cannot judge whether your rules are fair or complete.</p></div>
-<div><h3>When should we get in touch?</h3><p>Once features have stopped changing and tests pass, with time left for repairs before launch.</p></div>
-<div><h3>Will the report be public?</h3><p>Only if you decide to publish it.</p></div></div></div></section>
-</div>
-
-<style>
-article{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:20px clamp(28px,5vw,64px);padding-block:clamp(40px,6vw,72px);border-bottom:1px solid var(--line)}article:first-child{padding-top:0}article:last-child{border:0;padding-bottom:0}
-article .rows,article table{margin-top:0}article .rows strong{display:block}article .lead{color:var(--soft)}
-.rank{display:grid;gap:18px}.rank div>b{display:block;padding:9px 14px;color:#fff;background:#b50f1b}.rank div:nth-child(2)>b{width:80%;background:#c93a2b}.rank div:nth-child(3)>b{width:60%;background:#0b4f8a}.rank div:nth-child(4)>b{width:40%;background:#47617a}.rank p{margin-top:8px}
-@media(max-width:860px){article{grid-template-columns:minmax(0,1fr)}}
-</style>
-<div class="view" id="guides" hidden>
-<section class="field"><div class="in"><h1>Guides for a safer launch</h1><div class="others"><a href="#prepare-code">Prepare your code</a><a href="#read-findings">Read a finding</a><a href="#launch-day">Plan launch day</a><a href="#fake-auditors">Spot a fake auditor</a></div></div></section>
-<section><div class="in">
-<article id="prepare-code"><div><h2>Good preparation buys a deeper review</h2><p class="lead">Every hour spent guessing what code is meant to do is an hour not spent attacking it.</p></div>
-<ul class="rows"><li><strong>Freeze one version</strong>Choose a commit and stop adding features to it.</li><li><strong>Make the tests pass</strong>Reviewers should hunt hidden problems, not repair a broken build.</li><li><strong>Write down what must never happen</strong>For example, nobody can take out more than they put in.</li><li><strong>List every role</strong>Say who can pause, mint, upgrade or change fees, and which wallet holds each power.</li><li><strong>Name what you rely on</strong>Include price feeds, bridges, libraries and outside contracts.</li><li><strong>Delete unused code</strong>It still ships, and it still takes time to read.</li></ul></article>
-<article id="read-findings"><div><h2>Rank a finding by the harm it can do</h2><p class="lead">The label tells you how urgently to act, not how hard the repair is.</p></div>
-<div class="rank"><div><b>Critical</b><p>Anyone could take or lock users’ money. Stop, and do not launch until it is fixed.</p></div><div><b>High</b><p>Users could lose money if one condition is met or a trusted person acts badly. Fix it before launch.</p></div><div><b>Medium</b><p>Harm is limited, or depends on someone being tricked. Fix it, or write down why you accept it.</p></div><div><b>Low</b><p>A weak habit that could matter later. Fix it when you next change the code.</p></div></div></article>
-<article id="launch-day"><div><h2>A quiet launch day is planned in advance</h2><p class="lead">Decide these things while nobody is in a hurry.</p></div>
-<ul class="rows"><li><strong>Deploy the reviewed version</strong>Compare it with the version named in the report first.</li><li><strong>Verify the source</strong>Publish it on the block explorer so anyone can compare it.</li><li><strong>Hand over control</strong>Move owner powers to a wallet that needs several people to approve.</li><li><strong>Start small</strong>Limit deposits for the first days, then raise the limit.</li><li><strong>Keep addresses in one place</strong>Fakes appear quickly, so point every channel to the same page.</li><li><strong>Decide who can pause</strong>Agree who is watching and what makes you stop.</li></ul></article>
-<article id="fake-auditors"><div><h2>A fake auditor gives itself away</h2><p class="lead">Use these checks on anyone, including us.</p></div>
-<table class="stack"><thead><tr><th scope="col">Warning sign</th><th scope="col">What it tells you</th></tr></thead><tbody>
-<tr><th scope="row">They want a seed phrase or private key</th><td data-l="Meaning">They are after your wallet. Stop talking to them.</td></tr>
-<tr><th scope="row">They promise a pass before reading the code</th><td data-l="Meaning">The result is for sale, so it is worth nothing.</td></tr>
-<tr><th scope="row">The report names no exact version</th><td data-l="Meaning">Nobody can tell what was checked.</td></tr>
-<tr><th scope="row">It lists no findings and no limits</th><td data-l="Meaning">Ask what was read, by whom and for how long.</td></tr>
-<tr><th scope="row">They rush you to pay today</th><td data-l="Meaning">Real work has to be sized before it can be priced.</td></tr></tbody></table></article>
+<!-- Method -->
+<div class="view" id="method" hidden><section class="tight"><div class="in prose">
+  <h1>How the scanner works</h1>
+  <p class="lead">It reads the structure of your code: each function, who may call it, what it changes and when money moves. Then it looks for 57 known problems.</p>
+  <h2>How the score is worked out</h2>
+  <p>A contract starts at 100. Each open problem takes points away according to its harm, and repeats of the same problem count for less each time. Marking a problem as fixed gives the points back.</p>
+  <div class="bars" id="weights"></div>
+  <p>A contract with an open critical problem can’t score above 39. With an open high-risk problem, it can’t score above 69.</p>
+  <h2>How well it does</h2>
+  <p>We tested it on SmartBugs Curated, a public collection of 143 contracts with known flaws. It found the listed kind of problem in 127 of them. We used that collection while building the scanner, so expect it to miss more on code it hasn’t seen.</p>
+  <p>We also ran it on OpenZeppelin’s contracts, about 19,000 lines of widely used code. It raised no critical or high-risk alarms there.</p>
+  <h2>What it can’t do</h2>
+  <ul><li>Judge whether your rules are fair, complete or profitable</li><li>Run your code or test how it behaves with real money</li><li>See problems in imported files you haven’t included</li><li>Prove that a contract is safe</li></ul>
+  <p>Treat a high score as “no known patterns found”. It isn’t an audit, and it isn’t advice to buy or invest.</p>
+  <div class="acts"><a class="btn gold" href="#scan">Scan a contract</a></div>
 </div></section></div>
 
-<style>
-#brief .g{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,68px)}
-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.w{grid-column:1/-1}#about{min-height:120px}
-#done{margin-top:26px}#done pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;border:1.5px solid #fff;padding:16px;margin:0 0 12px}
-@media(max-width:860px){#brief .g,form{grid-template-columns:minmax(0,1fr)}}
-</style>
-<div class="view" id="brief" hidden><section class="field"><div class="in g">
-<div><h1>Start your brief</h1><p class="lead">Answer five questions and get a tidy summary to copy and send. This page does not submit or store it.</p><p class="lead" id="reach" hidden></p></div>
-<div><form id="f">
-<div><label for="proj">Project name</label><input id="proj" required></div>
-<div><label for="chain">Chain</label><input id="chain" placeholder="For example, Ethereum or Base"></div>
-<div><label for="svc">Help needed</label><select id="svc"></select></div>
-<div><label for="when">Target launch</label><input id="when" placeholder="A month is fine"></div>
-<div class="w"><label for="about">What does it do?</label><textarea id="about" required></textarea></div>
-<div class="w"><button class="btn">Build my brief</button></div></form>
-<div id="done" hidden aria-live="polite"><pre id="txt"></pre><div class="acts" style="margin-top:0"><button class="btn" id="copy" type="button">Copy brief</button><span id="ways" style="display:contents"></span></div></div></div>
+<!-- Guides -->
+<div class="view" id="guides" hidden><section class="tight"><div class="in">
+  <h1>Guides for a safer launch</h1>
+  <p class="jump"><a href="#prepare-code">Prepare your code</a><a href="#read-findings">Read a finding</a><a href="#launch-day">Plan launch day</a><a href="#fake-auditors">Spot a fake auditor</a></p>
+  <article id="prepare-code"><h2>Prepare your code for review</h2><ul class="rows"><li><strong>Freeze one version</strong>Choose a commit and stop adding features to it.</li><li><strong>Make the tests pass</strong>Reviewers should hunt hidden problems, not repair a broken build.</li><li><strong>Write down what must never happen</strong>For example, nobody can take out more than they put in.</li><li><strong>List every role</strong>Say who can pause, mint, upgrade or change fees, and which wallet holds each power.</li><li><strong>Name what you rely on</strong>Include price feeds, bridges, libraries and outside contracts.</li><li><strong>Delete unused code</strong>It still ships, and it still takes time to read.</li></ul></article>
+  <article id="read-findings"><h2>Read a finding by the harm it can do</h2><ul class="rows"><li><strong><span class="sev critical">Critical</span></strong>Anyone could take or lock users’ money. Don’t launch until it’s fixed.</li><li><strong><span class="sev high">High</span></strong>Users could lose money if one condition is met or a trusted person acts badly. Fix it before launch.</li><li><strong><span class="sev medium">Medium</span></strong>Harm is limited, or depends on someone being tricked. Fix it, or write down why you accept it.</li><li><strong><span class="sev low">Low</span></strong>A weak habit that could matter later. Fix it when you next change the code.</li><li><strong><span class="sev info">Note</span></strong>Worth knowing. It doesn’t affect the score.</li></ul></article>
+  <article id="launch-day"><h2>Plan a quiet launch day</h2><ul class="rows"><li><strong>Deploy the reviewed version</strong>Compare its fingerprint with the one in the report first.</li><li><strong>Verify the source</strong>Publish it on the block explorer so anyone can compare it.</li><li><strong>Hand over control</strong>Move owner powers to a wallet that needs several people to approve.</li><li><strong>Start small</strong>Limit deposits for the first days, then raise the limit.</li><li><strong>Keep addresses in one place</strong>Fakes appear quickly, so point every channel to the same page.</li><li><strong>Decide who can pause</strong>Agree who is watching and what makes you stop.</li></ul></article>
+  <article id="fake-auditors"><h2>Spot a fake auditor</h2><p class="lead">Use these checks on anyone, including us.</p><ul class="rows"><li><strong>They want a seed phrase or private key</strong>They’re after your wallet. No review needs either one, and we never ask.</li><li><strong>They promise a pass before reading the code</strong>The result is for sale, so it’s worth nothing.</li><li><strong>The report names no exact version</strong>Nobody can tell what was checked.</li><li><strong>It lists no findings and no limits</strong>Ask what was read, by whom and for how long.</li><li><strong>They rush you to pay today</strong>Real work has to be sized before it can be priced.</li></ul></article>
 </div></section></div>
 
-<section class="fire" id="cta"><div class="in two"><h2>Have a contract or paper you want read closely?</h2><div><p>Tell us what you are building and when you hope to launch. It takes about two minutes.</p><div class="acts"><a class="btn" href="#brief">Start a brief</a></div></div></div></section>
+<!-- Request -->
+<div class="view" id="request" hidden><section class="tight"><div class="in request">
+  <div><h1>Request an audit</h1><p class="lead">Tell us what you’re building. We never need a seed phrase, a private key or access to your wallet.</p><p id="request-how" class="note"></p></div>
+  <div><form id="request-form" novalidate>
+    <div><label for="r-project">Project name</label><input id="r-project" maxlength="120" autocomplete="organization"></div>
+    <div><label for="r-contact">How we can reach you</label><input id="r-contact" maxlength="120" placeholder="Email or Telegram name"></div>
+    <div><label for="r-service">Help needed</label><select id="r-service"></select></div>
+    <div><label for="r-chain">Network</label><input id="r-chain" maxlength="60" placeholder="For example, BNB Chain"></div>
+    <div><label for="r-link">Link to the code</label><input id="r-link" maxlength="300" placeholder="Optional" inputmode="url"></div>
+    <div><label for="r-launch">Target launch</label><input id="r-launch" maxlength="80" placeholder="A month is fine"></div>
+    <div class="full"><label for="r-scan">Attach a scan</label><select id="r-scan"></select></div>
+    <div class="full"><label for="r-notes">What does it do?</label><textarea id="r-notes" rows="5" maxlength="2000"></textarea></div>
+    <div class="trap" aria-hidden="true"><label for="r-website">Leave this empty</label><input id="r-website" tabindex="-1" autocomplete="off"></div>
+    <div class="full"><p id="request-error" class="error" role="alert" hidden></p><button class="btn gold" id="request-go">Prepare request</button></div>
+  </form><div id="request-done" aria-live="polite"></div></div>
+</div></section></div>
 </main>
-<style>.soc{display:flex;gap:20px}.soc a{display:flex;align-items:center;min-height:44px}footer .in{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 32px;padding-block:28px;font-size:15px}</style>
-<footer><div class="in"><strong>Apptochain</strong><span id="foot" hidden></span><span class="soc"><a href="https://t.me/apptochain">Telegram</a><a href="https://x.com/apptochain">X</a></span><span>A review lowers risk. It cannot prove that code has no flaws.</span></div></footer>
 
-<script>
-{
-// OWNER SETTINGS. Fill one in and its button appears on the site. Example:
-// {email:'name@yourdomain', whatsapp:'full number with country code', telegram:'username', scanner:'https://address-of-your-scanner'}
-// scanner works only when the site runs on its own web address, not on claude.ai.
-const SET={email:'',whatsapp:'',telegram:'',scanner:''};
-const $=i=>document.getElementById(i),esc=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
-const C={'Code review':'We read every line in scope and work out how it could be misused.','Documents':'We make sure your paper says what your code really does.','Launch preparation':'We put your file in order before someone else examines it.'};
-const S=[
-{id:'token-contracts',c:'Code review',n:'Token contracts',d:'Supply, minting, fees, pausing, and who holds each power.',l:['Who can mint, burn, pause or block transfers','Whether fees and limits can be raised after launch','Whether wallets and exchanges will handle the token normally','What happens if an owner key is lost or stolen'],s:'Source code, your token plan, and a list of who holds each role.',g:'Ranked findings, plus a one-page table of every special power and who holds it.',e:['High','The owner can mint without a limit','Holders could see their share shrink overnight. Set a maximum supply in the contract, or give the power to a group wallet with a delay.']},
-{id:'protocol-contracts',c:'Code review',n:'Protocol contracts',d:'Vaults, staking, marketplaces and other custom logic, read line by line.',l:['The order in which records change and money moves','Price feeds, and what happens when one is late or pushed','Rounding, limits and what happens when a pool is empty','Permissions, upgrades and emergency stops'],s:'Your repository at one fixed version, its tests, and a short design note.',g:'Ranked findings with a repair for each, then a recheck of your fixes.',e:['High','The first deposit can distort everyone else’s share','A tiny deposit followed by a large direct transfer can round the next person’s share down to nothing. Fund the vault yourself at launch, or use virtual shares.']},
-{id:'whole-application',c:'Code review',n:'Whole application',d:'Contracts together with the web app, APIs and wallet requests around them.',l:['What the app asks wallets to sign, and how clearly','Who can reach each API, and where secrets are kept','Where the app trusts information it should check','How contract addresses reach the page, and who can change them'],s:'Code for the app and contracts, and a test site with test accounts.',g:'One report that follows a possible attack across the app and the contract.',e:['Medium','The approve button asks for unlimited spending','If the contract is ever broken, every wallet that approved it is exposed. Ask only for the amount each action needs.']},
-{id:'whitepaper-writing',c:'Documents',n:'Whitepaper writing',d:'A clear paper built from your design notes and conversations with your team.',l:['The problem, and who has it','How the system works, matched to the code','Supply, allocation and release dates','Risks, stated plainly'],s:'Notes, diagrams and time with the people who designed it.',g:'An editable paper, and a list showing where each claim comes from.',e:['Before and after','“Limitless utility for everyone”','Our version: “Holders pay fees with the token and vote on fee changes.” A reader can check the second sentence.']},
-{id:'whitepaper-critique',c:'Documents',n:'Whitepaper critique',d:'Marked-up comments on gaps, contradictions and claims the code does not support.',l:['Claims with nothing behind them','Numbers that do not add up','Risks that are missing','Wording that sounds like a promise of profit'],s:'Your draft and, if it exists, the code it describes.',g:'A marked-up copy, and one page on what to fix first.',e:['Contradiction','The paper says supply is fixed, but the code can mint','Careful readers will compare the two. Remove the function or correct the sentence before you publish.']},
-{id:'report-second-look',c:'Documents',n:'Second look at a report',d:'We read an audit you already have and tell you what it covers and what it misses.',l:['Which files and version the audit covered','What has changed since then','Whether fixes marked as done were really made','What was left out'],s:'The report and your current code.',g:'A short note on what you can rely on and what you cannot.',e:['Gap','Staking was added after the audit','The report is sound for the version it names. Nobody has reviewed the staking contract, so do not describe it as audited.']},
-{id:'exchange-file',c:'Launch preparation',n:'Exchange file check',d:'We check your listing materials for gaps before you send them.',l:['Whether addresses, supply figures and documents agree','Whether team, project and contact details are complete','Whether the audit and paper match the live version','Questions you are likely to be asked'],s:'Your draft application and the documents that go with it.',g:'A list of gaps, most urgent first. The exchange alone decides whether to list you.',e:['Mismatch','The form and the contract give different supplies','The form says 100 million tokens and the contract reports 120 million. Explain or correct it before anyone asks.']},
-{id:'legal-introduction',c:'Launch preparation',n:'Legal introduction',d:'Questions about how your token is classified go to a qualified lawyer.',l:['What the token does and who can buy it','Which countries matter to your launch','Which papers the lawyer is likely to ask for','Statements to settle before you go public'],s:'Your whitepaper, token plan and target countries.',g:'An introduction and a tidy file. The lawyer advises you directly. Apptochain does not give legal opinions.',e:['Open question','Three countries, one set of sale terms','The lawyer will want to know which country’s rules the terms were written for. Have the answer ready.']}];
-const F=[
-['Critical',14,'Any saver can empty the contract','withdraw sends money before it clears the saver’s record. A hostile contract can call back in and be paid again until nothing is left.','<pre>uint owed = balance[msg.sender];\nbalance[msg.sender] = 0;\n(bool ok,) = msg.sender.call{value: owed}("");\nrequire(ok);</pre>','Fixed at recheck'],
-['High',21,'The owner can take every deposit','sweep sends the whole balance to one person, while savers’ records still show money that has gone.','<p><strong>Repair:</strong> remove sweep, or limit it to money that belongs to no saver.</p>','Fixed at recheck, sweep removed'],
-['Medium',20,'The owner can be tricked into a sweep','tx.origin is the person who started the transaction, not whoever called this function. A hostile contract the owner uses could trigger sweep for them.','<p><strong>Repair:</strong> compare msg.sender with the owner.</p>','Closed when sweep was removed'],
-['Low',1,'The compiler version can drift','The ^ sign accepts later 0.8 releases, so the build you test and the build you deploy can differ.','<p><strong>Repair:</strong> name one exact version.</p>','Accepted by the team']];
+<footer><div class="in"><div><strong>Apptochain</strong><p>A scan finds known patterns. It can’t prove that a contract is safe, and it isn’t investment advice.</p></div>
+  <nav aria-label="More"><a href="#services">Services</a><a href="#method">How the scanner works</a><a href="#guides">Guides</a><a href="https://t.me/apptochain">Telegram</a><a href="https://x.com/apptochain">X</a></nav></div></footer>
 
-$('cols').innerHTML=Object.keys(C).map(c=>`<div><h3>${c}</h3><p>${C[c]}</p>${S.filter(s=>s.c===c).map(s=>`<a href="#${s.id}">${s.n}</a>`).join('')}</div>`).join('');
-$('peek').innerHTML=F.map(f=>`<li><span class="tag">${f[0]}</span><span>${f[2]}</span></li>`).join('');
-$('list').innerHTML=Object.keys(C).map(c=>`<div class="group"><h2>${c}</h2>${S.filter(s=>s.c===c).map(s=>`<div class="svc"><h3><a href="#${s.id}">${s.n}</a></h3><p>${s.d}</p><p><strong>You get:</strong> ${s.g}</p></div>`).join('')}</div>`).join('');
-$('pages').innerHTML=S.map(s=>`<div class="view" id="${s.id}" data-nav="services" hidden><section class="field"><div class="in two"><div><p class="crumb"><a href="#services">All services</a></p><h1>${s.n}</h1><p class="lead">${s.d}</p><div class="acts"><a class="btn" href="#brief" data-svc="${s.n}">Start a brief</a></div></div><div class="sheet"><span class="tag">${s.e[0]}</span><h2>${s.e[1]}</h2><p>${s.e[2]}</p><p class="note">An example of our notes, written for this page. Not client work.</p></div></div></section><section><div class="in two"><div><h2>What we look for</h2><ul class="rows big">${s.l.map(x=>`<li>${x}</li>`).join('')}</ul></div><div class="side"><h3>You send</h3><p>${s.s}</p><h3>You get</h3><p>${s.g}</p><h3 style="margin-top:26px">Related services</h3><div class="others" style="margin-top:0">${S.filter(x=>x.c===s.c&&x!==s).map(x=>`<a href="#${x.id}">${x.n}</a>`).join('')}</div></div></div></section></div>`).join('');
-$('svc').innerHTML=S.map(s=>`<option>${s.n}</option>`).join('');
-$('listing').innerHTML=$('src').defaultValue.split('\n').map((t,i)=>{const f=F.find(f=>f[1]===i+1);return `<div${f?' class="hit"':''}><i>${i+1}</i><span>${esc(t).replace(/\)\./g,')<wbr>.')||' '}</span>${f?`<em>${f[0]}</em>`:''}</div>`}).join('');
-$('finds').innerHTML=F.map(f=>`<div class="find"><span class="tag">${f[0]}, line ${f[1]}</span><h2>${f[2]}</h2><p>${f[3]}</p>${f[4]}<p class="note"><strong>Result:</strong> ${f[5]}</p></div>`).join('');
-
-// Quick check: [look first?, pattern, name, advice]
-const R=[
-[1,/\btx\.origin\b/g,'tx.origin used','If it decides who has permission, a hostile contract can borrow a user’s identity. Use msg.sender.'],
-[1,/\bdelegatecall\b/g,'delegatecall used','Outside code runs with this contract’s storage. Confirm nobody else can choose the target.'],
-[1,/\bselfdestruct\b/g,'selfdestruct used','Check who can trigger it. Its behaviour has also changed on newer networks.'],
-[0,/\.call\s*[{(]/g,'Low-level call','Check the result it returns, and update your records before it runs.'],
-[0,/\.(transfer|send)\s*\(\s*[^,()]*(\([^()]*\)[^,()]*)*\)/g,'Fixed gas payment','transfer and send forward little gas, so payments to some wallets can fail.'],
-[0,/\bblock\.(timestamp|prevrandao|difficulty)\b|\bblockhash\b/g,'Block value used','Fine for rough timing, unsafe as a source of randomness.'],
-[0,/\bunchecked\s*\{/g,'Unchecked arithmetic','Overflow protection is off here. Confirm the numbers cannot wrap.'],
-[0,/\bassembly\s*(\([^)]*\)\s*)?("[^"]*"\s*)?\{/g,'Inline assembly','The compiler’s usual safety checks do not apply here. Read it closely.'],
-[0,/\bfor\s*\([^;]*;[^;]*\.length[^;]*;/g,'Loop that grows with a list','If anyone can add to the list, this may one day cost too much gas to finish.'],
-[0,/pragma\s+solidity\s*[\^>]/g,'Compiler version not fixed','Name one exact version so you deploy what you tested.']];
-const ORDER=[1,0,'Record changed after an outside call','If this is a balance, the receiver can call back in before it updates. Move it above the call.'];
-const GUARD=[1,0,'Powerful function with no visible guard','Nothing here limits who can call it. Confirm that is intended.'];
-$('signs').innerHTML=[ORDER,GUARD,...R].map(r=>`<li>${r[2]}</li>`).join('');
-const scan=src=>{
- // Blank out comments and strings, keeping line positions
- const s=src.replace(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\/\/[^\n]*|\/\*[\s\S]*?\*\//g,m=>m[0]==='/'?m.replace(/[^\n]/g,' '):m[0]+' '.repeat(m.length-2)+m[0]);
- const hits=[],add=(at,r)=>hits.push({line:s.slice(0,at).split('\n').length,r});
- for(const r of R)for(const m of s.matchAll(r[1]))add(m.index,r);
- for(const m of s.matchAll(/\bfunction\s+(\w+)\s*\(/g)){
-  let i=m.index;while(i<s.length&&s[i]!=='{'&&s[i]!==';')i++;
-  if(s[i]!=='{')continue;
-  let d=0,j=i;for(;j<s.length;j++){if(s[j]==='{')d++;else if(s[j]==='}'&&--d===0)break}
-  const head=s.slice(m.index,i),body=s.slice(i,j+1),c=body.search(/\.call\s*[{(]/);
-  if(c>=0&&!/nonReentrant/i.test(head)){const e=body.indexOf(';',c),w=e<0?-1:body.slice(e).search(/\w+\s*(\[[^\]]*\]\s*)+(=(?!=)|[-+]=)/);if(w>=0)add(i+e+w,ORDER)}
-  if(/^(mint|burnFrom|setOwner|setFees?|pause|unpause|upgradeTo\w*|sweep|rescue\w*|withdrawAll|initialize)$/i.test(m[1])&&/\b(public|external)\b/.test(head)&&!/\b(view|pure)\b/.test(head)&&!/msg\.sender|tx\.origin|_msgSender|\bonly\w+|hasRole|\bauth\w*|initializer|_check\w+/.test(head+body))add(m.index,GUARD);
- }
- return hits.sort((a,b)=>a.line-b.line);
-};
-const run=()=>{
- const src=$('src').value,h=scan(src),k=h.filter(x=>x.r[0]).length;
- $('sum').textContent=!src.trim()?'Paste some code to begin':!h.length?'None of the twelve signs found':h.length+(h.length===1?' sign found':' signs found')+(k?', '+k+' to look at first':'');
- $('out').innerHTML=h.slice(0,200).map(x=>`<li><span class="${x.r[0]?'tag':'calm'}">Line ${x.line}${x.r[0]?'<small>Look first</small>':''}</span><div><b>${x.r[2]}</b><p>${x.r[3]}</p></div></li>`).join('');
-};
-$('run').onclick=run;$('src').oninput=run;
-$('clear').onclick=()=>{$('src').value='';$('src').dispatchEvent(new Event('input',{bubbles:true}));$('src').focus()};
-run();
-
-$('f').onsubmit=e=>{e.preventDefault();
- $('txt').textContent=`Project brief for Apptochain\n\nProject: ${$('proj').value}\nChain: ${$('chain').value||'Not decided'}\nHelp needed: ${$('svc').value}\nTarget launch: ${$('when').value||'Not decided'}\n\n${$('about').value}`;
- const t=$('txt').textContent,w=[];
- if(SET.email)w.push(['Email it','mailto:'+SET.email+'?subject='+encodeURIComponent('Project brief: '+$('proj').value)+'&body='+encodeURIComponent(t.replace(/\n/g,'\r\n'))]);
- if(phone)w.push(['Send on WhatsApp','https://wa.me/'+phone+'?text='+encodeURIComponent(t)]);
- if(tg)w.push(['Open Telegram','https://t.me/'+tg]);
- $('ways').innerHTML=w.map(x=>`<a class="btn alt" target="_blank" rel="noopener" href="${esc(x[1])}">${x[0]}</a>`).join('');
- $('done').hidden=false;$('copy').textContent='Copy brief'};
-const phone=SET.whatsapp.replace(/\D/g,''),tg=SET.telegram.replace(/^@/,'');
-const reach=[SET.email,phone&&'WhatsApp +'+phone,tg&&'Telegram @'+tg].filter(Boolean);
-if(reach.length){$('reach').textContent='Send it to '+reach.join(', or ')+'.';$('foot').textContent=reach.join(', ');$('reach').hidden=$('foot').hidden=false}
-
-$('deep').hidden=!SET.scanner;
-$('full').onclick=async()=>{
- const src=$('src').value,b=$('full'),o=$('deepout'),c=new AbortController();
- if(!src.trim()){o.textContent='Paste some code first.';return}
- b.disabled=true;o.textContent='Scanning. This can take a minute or two.';
- const timer=setTimeout(()=>c.abort(),180000);
- try{
-  const d=new FormData();d.append('file',new Blob([src],{type:'text/plain'}),'contract.sol');
-  const r=await fetch(SET.scanner.replace(/\/+$/,'')+'/scan',{method:'POST',body:d,signal:c.signal});
-  const j=await r.json().catch(()=>null);
-  if(!r.ok)throw Error(r.status===429?'Too many scans just now. Wait a minute and try again.':r.status===422?'The scanner could not read this contract. It may contain a syntax error or need a compiler version the scanner does not have.':r.status===400&&typeof j?.detail==='string'?j.detail:'The scanner had a problem. Please try again later.');
-  if(!Array.isArray(j?.findings))throw Error('The scanner sent back an answer this page could not read.');
-  const f=j.findings,part=Array.isArray(j.errors)&&j.errors.length;
-  o.innerHTML=`<h3>Full scan: ${f.length} ${f.length===1?'finding':'findings'}</h3>${part?'<p class="note">Part of the scan did not finish, so this list may be incomplete.</p>':''}<ul class="rows">${f.slice(0,200).map(x=>`<li><span class="tag">${esc(String(x.severity||'Unranked').toLowerCase().replace(/^./,m=>m.toUpperCase()))}</span><br><strong>${esc(String(x.title||'Untitled finding'))}</strong><p>${esc(String(x.description||''))}</p>${x.fix?`<p class="note"><strong>Repair:</strong> ${esc(String(x.fix))}</p>`:''}</li>`).join('')}</ul>${f.length?'':'<p class="note">No findings does not mean the contract is safe.</p>'}`;
- }catch(e){o.textContent=e.name==='AbortError'?'The scan took too long. Try a smaller contract.':e instanceof TypeError?'Could not reach the scanner. Please try again later.':e.message}
- finally{clearTimeout(timer);b.disabled=false}
-};
-$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('txt').textContent);$('copy').textContent='Copied'}catch{getSelection().selectAllChildren($('txt'));$('copy').textContent='Selected, now copy it'}};
-addEventListener('click',e=>{const a=e.target.closest?.('[data-svc]');if(a){$('svc').value=a.dataset.svc;$('svc').dispatchEvent(new Event('input',{bubbles:true}))}});
-
-const go=ev=>{
- const el=$(location.hash.slice(1)),view=el?.closest('.view')||$('top');
- document.querySelectorAll('.view').forEach(v=>v.hidden=v!==view);
- $('cta').hidden=view.id==='brief';
- document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+(view.dataset.nav||view.id)?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
- if(el&&el!==view)el.scrollIntoView();else if(ev||el){scrollTo(0,0);if(ev){const h=view.querySelector('h1');h.tabIndex=-1;h.focus({preventScroll:true})}}
-};
-addEventListener('hashchange',go);go();
-}
-</script>
-<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+<nav class="tabs" aria-label="Sections">
+  <a href="#scan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/></svg>Scan</a>
+  <a href="#token"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M9 10.5h4.5a1.5 1.5 0 0 1 0 3h-3"/></svg>Token</a>
+  <a href="#workspace"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a1 1 0 0 1 1-1h5l2 2h7a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/></svg>Saved</a>
+  <a href="#reports"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM9 12h6M9 16h4"/></svg>Reports</a>
+  <a href="#library"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4v16H5zM9 4h4v16H9zM14 5l4-1 3 15-4 1z"/></svg>Library</a>
+</nav>
+<script src="js/engine.js"></script>
+<script src="js/library.js"></script>
+<script src="js/reports.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>
