@@ -45,6 +45,13 @@ check('accepting ownership is fine', !has('contract A { address owner; address p
 check('a base contract in another file is followed', !E.scan([{ name: 'a.sol', text: 'import "./b.sol"; contract A is B { function setOwner(address n) external mine { owner = n; } }' }, { name: 'b.sol', text: 'contract B { address owner; modifier mine() { require(owner == msg.sender); _; } }' }], L).findings.some(f => f.id === 'open-owner'));
 check('comments and text are ignored', E.scan('contract A { string public x = "selfdestruct(msg.sender)"; /* tx.origin delegatecall */ }', L).score === 100);
 
+// Lessons from real projects
+const facts = (name, text) => A.scan([{ name, text }], AL).facts;
+check('a site’s own prepared message is not an error leak', !app('api/a.js', "class Problem extends Error {}\nmodule.exports = async (req, res) => { try { await x(); } catch (e) { if (e instanceof Problem) return res.status(e.status).json({ error: e.message }); return res.status(500).json({ error: 'Try again' }); } };").includes('app-error'));
+check('a raw error message still is', app('api/a.js', "module.exports = async (req, res) => { try { await x(); } catch (e) { if (e instanceof Error) return res.status(500).json({ error: e.message }); } };").includes('app-error'));
+check('settings behind a short name are listed', Object.keys(facts('api/a.js', "const env = process.env;\nconst { OTHER_KEY, AI_MODEL = 'x' } = process.env;\nmodule.exports = (req, res) => res.json(Boolean(env.GROQ_API_KEY || env['x']));").env).sort().join() === 'AI_MODEL,GROQ_API_KEY,OTHER_KEY');
+check('a web address is not a database', !facts('a.js', "const FREE = /(firebaseapp\\.com|web\\.app)$/; const url = 'https://supabase.com/docs';").stores['Firebase or Supabase'] && !!facts('a.js', "import { createClient } from '@supabase/supabase-js';").stores['Firebase or Supabase']);
+
 // The engine must survive any input
 ['', '   ', 'hello world', 'contract', 'contract A', 'contract A {', 'contract A { function f(', 'function f() {}', '}}}}((((', '"unclosed', '/* unclosed', 'pragma solidity', 'contract A { mapping(address => mapping(address => uint)) x; function f() external { x[msg.sender', 'contract A is B( { }', 'struct S { uint a; } enum E { X }', 'contract A { using X for Y; error E(); event V(uint a); type T is uint; uint[] public a = [1,2]; }', '\u0000\uFFFF', 'contract A is A { }', 'contract A is B { } contract B is A { }'].forEach((s, i) => {
   try { const r = E.scan(s, L); check('odd input ' + i, r.score >= 0 && r.score <= 100); } catch (e) { check('odd input ' + i, false, JSON.stringify(s) + ' ' + e.stack.split('\n').slice(0, 2).join(' ')); }

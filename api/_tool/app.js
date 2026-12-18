@@ -8,7 +8,7 @@
   const COUNTS = { contract: L.length, app: AL.length };
   const SEV = ['critical', 'high', 'medium', 'low', 'info'], NAME = { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low', info: 'Note' };
   const CHAINS = { 56: 'BNB Chain', 1: 'Ethereum', 8453: 'Base' };
-  const INDEPENDENCE = ['Not stated', 'The reviewer has no connection to the project', 'The reviewer is connected to the project'];
+  const INDEPENDENCE = ['Not stated', 'The reviewer has no connection to the project', 'The reviewer is connected to the project', 'Not independent. Apptochain and the project share an owner'];
   const sev = s => `<span class="sev ${s}">${NAME[s]}</span>`;
   const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many || one + 's');
   const day = t => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
