@@ -10,7 +10,7 @@ const TELEGRAM = 'apptochain';
   // Names and details come from files, so they are only ever written as text
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
   const day = d => { const t = new Date(d + 'T12:00:00'); return isNaN(t) ? '' : t.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }); };
-  const LOGO = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#14161a"/><path d="M9 22 16 8l7 14M11.5 17h9" stroke="#f3ba2f" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const LOGO = '<svg viewBox="430 218 1110 1110" aria-hidden="true"><rect x="430" y="218" width="1110" height="1110" rx="270" fill="#14161a"/><path d="M1285 630V478Q1285 467 1272 466C1130 452 1045 433 975 386Q970 382 965 386C895 433 810 452 664 466Q651 467 651 480V690C651 940 800 1070 962 1159Q970 1166 978 1159C1120 1085 1220 980 1262 861" stroke="#fff" stroke-width="46" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M935 533H1003L1128 850L1298 669L1331 692L1114 929H1101L1049 810H892L847 929H779ZM970 608L912 758H1028Z" fill="#f3ba2f" stroke="#f3ba2f" stroke-width="10" fill-rule="evenodd"/></svg>';
   let audits = [];
 
   function cover(a) {

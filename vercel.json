@@ -10,6 +10,9 @@
     { "source": "/team", "destination": "/api/team" },
     { "source": "/team/:file", "destination": "/api/team?file=:file" }
   ],
+  "redirects": [
+    { "source": "/:path*", "has": [{ "type": "host", "value": ".*\\.vercel\\.app" }], "destination": "https://www.apptochain.online/:path*", "permanent": false }
+  ],
   "headers": [
     {
       "source": "/(.*)",

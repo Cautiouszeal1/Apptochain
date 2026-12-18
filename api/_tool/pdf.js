@@ -45,6 +45,7 @@
   D.rect = function (x, y, w, h, fill, stroke, lw) { this.cur.ops.push((fill ? rgb(fill) + ' rg ' : '') + (stroke ? rgb(stroke) + ' RG ' + (lw || .8) + ' w ' : '') + [n2(x), n2(PH - y - h), n2(w), n2(h)].join(' ') + ' re ' + (fill && stroke ? 'B' : fill ? 'f' : 'S')); return this; };
   D.line = function (x1, y1, x2, y2, color, lw) { this.cur.ops.push(rgb(color || LINE) + ' RG ' + (lw || .6) + ' w ' + [n2(x1), n2(PH - y1)].join(' ') + ' m ' + [n2(x2), n2(PH - y2)].join(' ') + ' l S'); return this; };
   D.path = function (pts, color, lw) { this.cur.ops.push('1 J 1 j ' + rgb(color) + ' RG ' + lw + ' w ' + pts.map((p, i) => n2(p[0]) + ' ' + n2(PH - p[1]) + (i ? ' l' : ' m')).join(' ') + ' S 0 J 0 j'); return this; };
+  D.shape = function (rings, color) { this.cur.ops.push(rgb(color) + ' rg ' + rings.map(r => r.map((p, i) => n2(p[0]) + ' ' + n2(PH - p[1]) + (i ? ' l' : ' m')).join(' ') + ' h').join(' ') + ' f*'); return this; };
   D.text = function (s, x, y, o) { o = o || {}; const f = o.mono ? (o.bold ? 4 : 3) : o.bold ? 2 : 1, size = o.size || 10, b = o.raw ? s : enc(s, o.mono), w = measure(b, f, size), at = o.right ? x - w : o.mid ? x - w / 2 : x; if (b) this.cur.ops.push(`BT /F${f} ${n2(size)} Tf ${rgb(o.color || INK)} rg ${n2(at)} ${n2(PH - y)} Td (${esc(b)}) Tj ET`); if (o.url || o.to) this.cur.links.push({ x: at, y: y - size, w, h: size * 1.3, url: o.url, to: o.to }); return w; };
 
   /* Wrapping. Text is a string, or a list of runs { t, b, m, c, u } for bold, mono, colour and link. */
