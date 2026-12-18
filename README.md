@@ -45,6 +45,10 @@ To make the key, open GitHub, then Settings, Developer settings, Personal access
 
 Edit the line `const TELEGRAM = 'apptochain';` at the top of `js/site.js`. If it names a channel, turn on direct messages in the channel's settings, or visitors can't write to you.
 
+## Use your own domain
+
+Add the domain in Vercel. Then replace `apptochain.vercel.app` with it near the top of `index.html`, so shared links show the right preview.
+
 ## Optional settings
 
 | Name | What it does |
