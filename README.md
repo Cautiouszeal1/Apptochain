@@ -47,7 +47,7 @@ Edit the line `const TELEGRAM = 'apptochain';` at the top of `js/site.js`. If it
 
 ## Use your own domain
 
-Add the domain in Vercel. Then replace `apptochain.vercel.app` with it near the top of `index.html`, so shared links show the right preview.
+The site’s address is `www.apptochain.online`. If it changes, replace it near the top of `index.html`, so shared links show the right preview.
 
 ## Optional settings
 
