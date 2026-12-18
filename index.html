@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Apptochain smart contract audits</title>
-<meta name="claude:search" content="Website of Apptochain, a smart contract audit team. Visitors read who the team is and what each audit covers, open published audit reports, download two sample reports, and ask for an audit on Telegram. Gold field with real report pages, then ink, white and gold bands in the style of the report cover.">
+<meta name="claude:search" content="Website of Apptochain, a smart contract audit team. Visitors read who the team is and what each audit covers, open published audit reports, and ask for an audit on Telegram. Gold field with pages of a published report, then ink, white and gold bands in the style of the report cover.">
 <meta name="description" content="Apptochain audits tokens, smart contracts and the websites around them. Read our published audits, or ask for your own on Telegram.">
 <meta property="og:title" content="Apptochain smart contract audits">
 <meta property="og:description" content="We audit tokens, smart contracts and the websites around them. Every problem, the line it’s on and how to fix it.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://apptochain.vercel.app/">
-<meta property="og:image" content="https://apptochain.vercel.app/img/share.jpg">
+<meta property="og:image" content="https://apptochain.vercel.app/img/preview.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -37,14 +37,14 @@
     <p>Send us your token or contract on Telegram. You get a PDF report that shows every problem we find, the line it’s on and how to fix it.</p>
     <div class="acts"><a class="btn" data-telegram href="https://t.me/apptochain" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></svg>Request an audit on Telegram</a><a class="btn line" href="#audits">See published audits</a></div>
   </div>
-  <div class="pages"><img src="img/report-cover.webp" width="900" height="1273" alt="Cover of our sample report on Piggy Vault, a practice project that scores 11 out of 100"><img src="img/report-findings.webp" width="900" height="1273" alt="A page of the same report: a list of problems by harm, then the faulty line of code marked in red"></div>
+  <div class="pages"><img src="img/krutez-cover.webp" width="900" height="1273" alt="Cover of our published security audit of Krutez"><img src="img/krutez-finding.webp" width="900" height="1273" alt="A page of the same report: one problem, the lines of code marked in red, and how to fix it"></div>
 </div></section>
 
 <section id="about" class="ink"><div class="in duo">
   <div>
     <h2>About us</h2>
     <p>Apptochain is a smart contract audit team, founded by Evans Ekpekurede. We check tokens, smart contracts, and the websites and servers around them.</p>
-    <p>Our own scanner looks for 87 known problems first. Then a person reads the code for what software misses, such as a rule that lets one user lock another user’s money.</p>
+    <p>Our own scanner looks for 87 known problems first. Then the code is read for what software misses, such as a rule that lets one user lock another user’s money. Every report says who read it, a named person or AI.</p>
   </div>
   <dl>
     <div><dt>We explain each problem</dt><dd>You see where it is, what could go wrong, how serious it is and how to fix it.</dd></div>
@@ -57,7 +57,6 @@
   <h2>What you get</h2>
   <div class="kinds">
     <article>
-      <img src="img/report-token.webp" width="1000" height="625" loading="lazy" alt="From the sample token audit: a table that answers what the token can do, such as whether wallets can be blocked">
       <h3>Token audit</h3>
       <p>For one token, live or about to launch.</p>
       <ul>
@@ -66,10 +65,8 @@
         <li>Safe tests on the live contract, with nothing sent or spent</li>
         <li>How the token works with wallets and exchanges</li>
       </ul>
-      <a class="btn line" data-pdf href="samples/Sample-Token-Audit.pdf" target="_blank" rel="noopener">See a sample token audit (PDF)</a>
     </article>
     <article>
-      <img src="img/report-map.webp" width="1000" height="625" loading="lazy" alt="From the sample full audit: a map of how the web page, wallet, server and contract connect">
       <h3>Full security audit</h3>
       <p>For a whole project: contracts, website and server.</p>
       <ul>
@@ -78,11 +75,8 @@
         <li>The server: secret keys, sign-in and repeated requests</li>
         <li>Outside packages with publicly known problems</li>
       </ul>
-      <a class="btn line" data-pdf href="samples/Sample-Full-Audit.pdf" target="_blank" rel="noopener">See a sample full audit (PDF)</a>
     </article>
   </div>
-  <p class="note">Both samples use practice code that we wrote with mistakes in it. They’re made by our scanner alone and aren’t client work.</p>
-  <p class="note" id="pdf-say" role="status" hidden></p>
 </div></section>
 
 <section id="audits" class="panel"><div class="in">

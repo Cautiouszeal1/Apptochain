@@ -3,7 +3,7 @@
 const TELEGRAM = 'apptochain';
 
 {
-  const $ = id => document.getElementById(id), preview = typeof window.claude !== 'undefined'; // the copy on claude.ai has no server
+  const $ = id => document.getElementById(id);
   document.querySelectorAll('[data-telegram]').forEach(a => { a.href = 'https://t.me/' + TELEGRAM; });
   document.querySelectorAll('[data-handle]').forEach(s => { s.textContent = 't.me/' + TELEGRAM; });
 
@@ -39,13 +39,11 @@ const TELEGRAM = 'apptochain';
     words.append(el('h3', '', 'No audits published yet'), el('p', '', 'When a client agrees to share their report, the full PDF appears here for anyone to read.')); box.append(none);
   }
   async function load() {
-    if (preview) return draw();
     try {
       const r = await fetch('/api/audits'); if (!r.ok) throw new Error(r.status);
       audits = (await r.json()).audits.map(a => ({ ...a, link: '/audits/' + encodeURIComponent(a.file) })); $('find').hidden = audits.length < 4; draw();
     } catch (e) { $('list').textContent = ''; $('list').append(el('p', '', 'The list couldn’t be loaded. Refresh the page to try again.')); }
   }
   $('search').oninput = e => draw(e.target.value);
-  if (preview) document.querySelectorAll('[data-pdf]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); const s = $('pdf-say'); s.hidden = false; s.textContent = 'This preview can’t open PDFs. The button works on the live website.'; s.scrollIntoView({ block: 'center' }); }));
   load();
 }

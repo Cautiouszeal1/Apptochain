@@ -1,9 +1,9 @@
-// Builds the two sample reports that the website offers for download.
+// Builds two practice reports, to check how PDFs look. They are not on the website.
 // Run: node tests/make-samples.js
 const fs = require('fs'), path = require('path'), T = '../api/_tool/';
 const E = require(T + 'engine.js'), L = require(T + 'library.js'), A = require(T + 'appscan.js'), AL = require(T + 'applibrary.js'), R = require(T + 'report.js'), X = require(T + 'examples.js');
 const library = {}; [...L, ...AL].forEach(x => { library[x.id] = x; });
-const now = Date.parse('2026-12-18T09:00:00Z'), out = path.join(__dirname, '..', 'samples');
+const now = Date.parse('2026-12-18T09:00:00Z'), out = path.join(__dirname, 'samples');
 
 async function make(kind, id, name, file, details) {
   const files = X.find(x => x.id === id).files, app = A.scan(files.filter(f => !/\.sol$/.test(f.name)), AL), result = E.scan(files.filter(f => /\.sol$/.test(f.name)), L);

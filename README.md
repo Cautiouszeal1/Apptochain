@@ -78,10 +78,10 @@ Code that you paste or upload stays in your browser, unless you press the AI but
 
 - `index.html`, `styles.css`, `js/site.js`, `img/`: the public website
 - `audits/`: published audits. `list.json` holds their details
-- `samples/`: the two sample reports. Run `node tests/make-samples.js` to make them again
 - `api/`: the server functions. `api/_tool/` is the team tool
 - `vercel.json`: addresses and security settings
-- `tests/`: run `node tests/engine.test.js` and `node tests/api.test.js`
+- `tests/`: run `node tests/engine.test.js` and `node tests/api.test.js`. This folder is not on the website
+- `tests/samples/`: two practice reports, hidden from visitors. Run `node tests/make-samples.js` to make them again
 
 `Whitepaper.pdf` and `Apptochain Whitepaper.pdf` describe the earlier Apptochain token platform. The website doesn't link to them.
 
