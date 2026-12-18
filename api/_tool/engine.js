@@ -688,6 +688,34 @@
     });
   }
 
+  /* ---------- What kind of contract is it? ---------- */
+
+  function traitsOf(c, prj) {
+    const fam = prj.family(c), fns = fam.all.filter(x => x.kind !== 'interface').flatMap(x => x.fns).filter(f => f.bs >= 0), vars = fam.all.flatMap(x => x.vars), uniq = a => [...new Set(a)];
+    const isOpen = f => f.kind === 'function' && !f.oldCtor && (f.vis === 'public' || f.vis === 'external' || (!f.vis && (f.u.minor || 8) < 5));
+    const open = fns.filter(isOpen), has = new Set([...open.map(f => f.name), ...vars.filter(v => v.vis === 'public').map(v => v.name)]);
+    const missing = fam.unknown.filter(b => !/^I[A-Z]/.test(b)), from20 = missing.some(b => /(ERC|BEP)-?20/.test(b));
+    const word = (f, rx) => { const { T } = f.u, out = []; for (let i = f.bs; i < f.be; i++) if (T[i].k === 'id' && rx.test(T[i].v) && T[i].v !== 'block' && !(T[i - 1].v === '.' && T[i - 2].v === 'block')) out.push(T[i].v); return uniq(out); };
+    const reach = (f, rx, own, seen) => { if (seen.has(f)) return false; seen.add(f); const s = study(f, prj); if (own(f, s)) return true; return s.calls.some(q => rx.test(q.name) || (!/^_(update|transfer|move)$/.test(q.name) && s.find && s.find(q.name, 'fns') && reach(s.find(q.name, 'fns'), rx, own, seen))); };
+    const supply = (op, not) => (f, s) => !/^_(update|transfer|move)$/.test(f.name) && s.writes.some(w => /^_?totalSupply_?$/i.test(w.name) && op.test(w.op)) && !not.test(f.name);
+    const path = fns.filter(f => /^(_?transfer(From)?|_update|_move|_tokenTransfer|_transferStandard|_basicTransfer|_beforeTokenTransfer|_afterTokenTransfer|_?takeFees?)$/.test(f.name));
+    const conds = rx => uniq(path.flatMap(f => { const s = study(f, prj), { T } = f.u; return s.conds.flatMap(q => { const out = []; for (let i = q.r[0]; i <= q.r[1]; i++) if (T[i].k === 'id' && T[i].v !== 'block' && rx.test(T[i].v)) out.push(T[i].v); return out; }); }));
+    const ctor = fns.find(f => f.kind === 'constructor' && f.c === c) || fns.find(f => f.kind === 'constructor'), cs = ctor && study(ctor, prj);
+    const first = cs && (cs.calls.find(q => q.name === '_mint' && q.args[0]) || null), bal = cs && cs.writes.find(w => /^_?(balances?|balanceOf|_?tOwned|_?rOwned)$/i.test(w.name));
+    return {
+      token: (has.has('transfer') && has.has('balanceOf')) || from20, missing, has: [...has],
+      mints: uniq(open.filter(f => reach(f, /^_?(mint|issue)\w*$/i, supply(/^(\+=|=)$/, /burn|destroy/i), new Set())).map(f => f.name)),
+      burns: uniq(open.filter(f => reach(f, /^_?burn\w*$/i, supply(/^-=$/, /^$/), new Set())).map(f => f.name)),
+      fees: uniq(path.flatMap(f => word(f, /fee|tax/i))).slice(0, 8), gates: conds(/trad(ing|e)|launch|canTransfer|transfersEnabled/i), lists: conds(/black|blocked|banned|isBot|bots|frozen|frozen|deny|sniper/i), limits: conds(/max\w*(tx|transaction|wallet|transfer|buy|sell|hold|amount)/i), waits: conds(/cooldown|lastT(x|rade|ransfer)/i),
+      pausedCheck: path.some(f => f.mods.some(m => /whenNotPaused/.test(m.name)) || word(f, /^_?paused$/i).length > 0) || missing.some(b => /Pausable/.test(b)),
+      hooks: uniq(path.flatMap(f => study(f, prj).ext.filter(x => !/^(add|sub|mul|div|mod|balanceOf|length|max|encode\w*)$/.test(x.name)).map(x => x.name))),
+      owner: (c.powers || []).length > 0 || missing.some(b => /Ownable|AccessControl/.test(b)) || vars.some(v => /^_?owner$/i.test(v.name)),
+      upgrade: has.has('upgradeTo') || has.has('upgradeToAndCall') || fam.all.concat().some(x => /UUPS|TransparentUpgradeable/.test(x.name)) || missing.some(b => /UUPS|Upgradeable/.test(b)) || fns.some(f => f.kind === 'fallback' && study(f, prj).ext.some(x => x.name === 'delegatecall')),
+      initial: first ? (study(ctor, prj).isSender(first.args[0][0]) ? 'deployer' : 'chosen') : bal ? (bal.own ? 'deployer' : 'chosen') : '',
+      payable: uniq(fns.filter(f => f.kind !== 'constructor' && (f.mut === 'payable' || f.kind === 'receive')).map(f => (f.kind === 'function' ? f.name : f.kind)))
+    };
+  }
+
   /* ---------- Putting a result together ---------- */
 
   const RANK = { critical: 0, high: 1, medium: 2, low: 3, info: 4 };
@@ -720,10 +748,10 @@
     const findings = [...found.values()].sort((a, b) => RANK[a.sev] - RANK[b.sev] || a.file.localeCompare(b.file) || a.line - b.line);
     const counts = { critical: 0, high: 0, medium: 0, low: 0, info: 0 }; findings.forEach(f => counts[f.sev]++);
     const contracts = units.flatMap(u => u.contracts.map(c => ({
-      name: c.name, kind: c.abstract ? 'abstract contract' : c.kind, file: u.file, line: c.line, bases: c.bases,
+      name: c.name, kind: c.abstract ? 'abstract contract' : c.kind, file: u.file, line: c.line, endLine: c.endLine, bases: c.bases, traits: c.kind === 'contract' && !c.abstract ? traitsOf(c, prj) : null,
       functions: c.fns.filter(f => f.kind !== 'modifier').map(f => {
         const s = f.s || (f.studied || {}), shut = f.vis === 'internal' || f.vis === 'private';
-        return { name: f.kind === 'function' ? f.name : f.kind, line: f.line, inputs: f.params.map(p => p.type + (p.name ? ' ' + p.name : '')).join(', '), mut: f.mut || '', vis: f.vis || (f.kind === 'function' ? 'public' : ''),
+        return { name: f.kind === 'function' ? f.name : f.kind, line: f.line, endLine: f.endLine, inputs: f.params.map(p => p.type + (p.name ? ' ' + p.name : '')).join(', '), mut: f.mut || '', vis: f.vis || (f.kind === 'function' ? 'public' : ''),
           who: f.kind === 'constructor' || f.ctor ? 'Runs once' : shut ? 'Inside only' : s.role === 'admin' ? 'Owner or admin' : s.role === 'own' ? 'Item owner' : s.role === 'unknown' ? 'Limited' : s.tx ? 'Owner, by tx.origin' : 'Anyone',
           changes: !!(s.writes && s.writes.length), pays: !!f.paysOut, body: f.bs >= 0 };
       }),

@@ -1,6 +1,6 @@
 /* Run with: node tests/engine.test.js
    Every library entry must find its own "bad" example and stay quiet on its "good" one. */
-const E = require('../js/engine.js'), L = require('../js/library.js');
+const T = '../api/_tool/', E = require(T + 'engine.js'), L = require(T + 'library.js'), A = require(T + 'appscan.js'), AL = require(T + 'applibrary.js');
 let bad = 0, n = 0;
 const check = (name, ok, extra) => { n++; if (!ok) { bad++; console.log('FAIL', name, extra || ''); } };
 const ids = r => [...new Set(r.findings.map(f => f.id))];
@@ -11,7 +11,24 @@ L.forEach(x => {
   check(x.id + ' ignores its good example', !ids(g).includes(x.id), 'line ' + (g.findings.find(f => f.id === x.id) || {}).line);
   check(x.id + ' has a severity', x.sev in E.RANK);
 });
-check('ids are unique', new Set(L.map(x => x.id)).size === L.length);
+check('ids are unique', new Set([...L, ...AL].map(x => x.id)).size === L.length + AL.length);
+AL.forEach(x => {
+  check(x.id + ' has a severity', x.sev in E.RANK);
+  if (x.id === 'app-known-bug') return; // needs the OSV database
+  const run = text => A.scan([{ name: x.file, text }], AL).findings.map(f => f.id);
+  check(x.id + ' finds its bad example', run(x.bad).includes(x.id), 'got: ' + run(x.bad));
+  check(x.id + ' ignores its good example', !run(x.good).includes(x.id), 'got: ' + run(x.good));
+});
+const app = (name, text) => A.scan([{ name, text }], AL).findings.map(f => f.id);
+check('comments are not code', !app('api/a.js', '// const privateKey = "' + '0x' + 'ab12'.repeat(16) + '"\n/* eval(x) */').length);
+check('words in quotes are not code', !app('src/a.js', 'const help = "never call eval(userInput) or innerHTML = x";').length);
+check('escaped HTML is fine', !app('src/a.js', 'box.innerHTML = `<b>${esc(user.name)}</b>`;').includes('app-html'));
+check('fixed HTML is fine', !app('src/a.js', "box.innerHTML = '<b>Loading</b>';").includes('app-html'));
+check('a warning about seed phrases is fine', !app('a.html', '<p>Never type your seed phrase here.</p><input name="email">').includes('app-seed-prompt'));
+check('a local script is fine', !app('a.html', '<script src="/a.js"></script>').includes('app-script'));
+check('a pinned script is fine', !app('a.html', '<script src="https://cdn.example.com/a.js" integrity="sha384-x" crossorigin></script>').includes('app-script'));
+check('placeholder keys are fine', !app('api/a.js', 'const apiSecret = "your-secret-here-123";').includes('app-secret'));
+['', '<script>', '`${`${', "'", '/', '/*', 'a/b/c/d', '{"dependencies":', '<input', 'x='.repeat(5000)].forEach((t, i) => ['a.js', 'a.html', 'package.json', '.env', 'package-lock.json'].forEach(n => { try { A.scan([{ name: n, text: t }], AL); check('odd app input', true); } catch (e) { check('odd app input ' + i + ' ' + n, false, e.stack.split('\n').slice(0, 2).join(' ')); } }));
 
 // Cases that once went wrong
 const has = (src, id) => ids(E.scan(src, L)).includes(id);
@@ -35,5 +52,5 @@ check('comments and text are ignored', E.scan('contract A { string public x = "s
 const big = L.map(x => x.bad).join('\n').repeat(20), t = Date.now(); E.scan(big, L);
 check('large input is quick', Date.now() - t < 8000, (Date.now() - t) + ' ms for ' + big.length + ' characters');
 check('a clean contract scores 100', E.scan('pragma solidity 0.8.24;\ncontract A { uint public x; function f(uint y) external { x = y; } }', L).score === 100);
-console.log((n - bad) + ' of ' + n + ' tests passed, ' + L.length + ' checks in the library');
+console.log((n - bad) + ' of ' + n + ' tests passed, ' + L.length + ' contract checks and ' + AL.length + ' app checks');
 process.exit(bad ? 1 : 0);

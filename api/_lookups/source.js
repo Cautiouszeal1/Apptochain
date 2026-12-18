@@ -1,17 +1,22 @@
-// GET /api/source?chain=56&address=0x...
+// /api/lookup?what=source&chain=56&address=0x...
 // Finds a contract's published source code. Uses Sourcify, which needs no key.
 // If ETHERSCAN_API_KEY is set, Etherscan is tried when Sourcify has nothing.
-const { CHAINS, isAddress, tooMany, getJSON } = require('./_shared');
+const { isAddress, getJSON } = require('../_shared');
 
 async function sourcify(chain, address) {
-  const r = await getJSON(`https://sourcify.dev/server/v2/contract/${chain}/${address}?fields=sources,compilation,proxyResolution`);
+  const r = await getJSON(`https://sourcify.dev/server/v2/contract/${chain}/${address}?fields=sources,compilation,deployment,proxyResolution`);
   if (r.status === 404 || (r.ok && r.body && !r.body.match)) return null;
   if (!r.ok || !r.body) throw new Error('sourcify ' + r.status);
   const files = Object.entries(r.body.sources || {}).map(([name, v]) => ({ name, text: String((v && v.content) || '') })).filter(f => f.text);
   if (!files.length) return null;
   const px = r.body.proxyResolution, impl = px && px.isProxy && Array.isArray(px.implementations) && px.implementations[0] && px.implementations[0].address;
-  const c = r.body.compilation || {};
-  return { from: 'Sourcify', name: c.name || '', compiler: c.compilerVersion || '', files, implementation: isAddress(impl) ? impl : '' };
+  const c = r.body.compilation || {}, d = r.body.deployment || {}, o = (c.compilerSettings && c.compilerSettings.optimizer) || null;
+  const proof = {
+    by: 'Sourcify', address, creation: String(r.body.creationMatch || ''), runtime: String(r.body.runtimeMatch || ''), checkedAt: String(r.body.verifiedAt || ''),
+    transaction: /^0x[0-9a-f]{64}$/i.test(d.transactionHash) ? d.transactionHash : '', block: /^\d+$/.test(String(d.blockNumber)) ? String(d.blockNumber) : '', deployer: isAddress(d.deployer) ? d.deployer : '',
+    optimizer: o ? (o.enabled ? 'On, ' + Number(o.runs || 0) + ' runs' : 'Off') : '', evm: String((c.compilerSettings && c.compilerSettings.evmVersion) || '')
+  };
+  return { from: 'Sourcify', name: c.name || '', compiler: c.compilerVersion || '', files, proof, implementation: isAddress(impl) ? impl : '' };
 }
 
 async function etherscan(chain, address, key) {
@@ -36,12 +41,7 @@ async function find(chain, address) {
   return { hit, failed };
 }
 
-module.exports = async (req, res) => {
-  if (req.method !== 'GET') { res.setHeader('Allow', 'GET'); return res.status(405).json({ error: 'method' }); }
-  const chain = String(req.query.chain || ''), address = String(req.query.address || '');
-  if (!Object.hasOwn(CHAINS, chain) || !isAddress(address)) return res.status(400).json({ error: 'bad_request' });
-  if (tooMany(req, 'source', 30, 600000)) return res.status(429).json({ error: 'rate_limited' });
-
+module.exports = async (req, res, { chain, address }) => {
   const { hit, failed } = await find(chain, address);
   if (!hit) return res.status(failed ? 502 : 404).json({ error: failed ? 'lookup_failed' : 'not_verified' });
   let out = hit, proxy = '';
@@ -50,8 +50,6 @@ module.exports = async (req, res) => {
     proxy = hit.implementation;
     if (inner.hit) out = inner.hit;
   }
-  const total = out.files.reduce((n, f) => n + f.text.length, 0);
-  if (total > 3e6) return res.status(413).json({ error: 'too_large' });
-  res.setHeader('Cache-Control', 'public, s-maxage=600');
-  return res.status(200).json({ from: out.from, name: out.name, compiler: out.compiler, files: out.files.slice(0, 400), proxy, usedImplementation: !!proxy && out !== hit });
+  if (out.files.reduce((n, f) => n + f.text.length, 0) > 3e6) return res.status(413).json({ error: 'too_large' });
+  return res.status(200).json({ from: out.from, name: out.name, compiler: out.compiler, proof: out.proof || null, files: out.files.slice(0, 400), proxy, usedImplementation: !!proxy && out !== hit });
 };

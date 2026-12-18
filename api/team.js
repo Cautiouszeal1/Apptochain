@@ -1,0 +1,39 @@
+// /team   The private team area: sign-in page, then the scanner and report tool.
+// Needs one setting in Vercel: TEAM_PASSWORD, at least 10 characters. Without it the area stays closed.
+const fs = require('fs'), path = require('path');
+const { ready, session, isTeam, cookie, same, tooMany, fromThisSite, readBody } = require('./_shared');
+
+const FILES = { 'tool.css': 'text/css', 'pdf.js': 'text/javascript', 'engine.js': 'text/javascript', 'library.js': 'text/javascript', 'appscan.js': 'text/javascript', 'applibrary.js': 'text/javascript', 'examples.js': 'text/javascript', 'report.js': 'text/javascript', 'app.js': 'text/javascript' };
+const read = f => fs.readFileSync(path.join(__dirname, '_tool', f), 'utf8');
+
+const door = message => `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Apptochain team</title><style>
+:root{color-scheme:light dark}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#14161a;color:#fff;font:16px/1.5 system-ui,sans-serif}main{width:min(380px,calc(100vw - 40px))}h1{margin:22px 0 6px;font-size:30px;line-height:1.1}p{margin:0 0 18px;color:#b9c0ca}label{display:block;font-weight:600;margin-bottom:6px}input{box-sizing:border-box;width:100%;min-height:48px;padding:10px 12px;border:1.5px solid #5b636f;border-radius:8px;background:#0c0d10;color:#fff;font:16px system-ui,sans-serif}button{margin-top:14px;width:100%;min-height:48px;border:0;border-radius:9px;background:#f3ba2f;color:#1a1405;font:700 16px system-ui,sans-serif;cursor:pointer}.no{color:#ffb3bd;font-weight:600}a{color:#fff}:focus-visible{outline:3px solid #fff;outline-offset:2px}</style></head><body><main>
+<svg width="44" height="44" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#f3ba2f"/><path d="M9 22 16 8l7 14M11.5 17h9" stroke="#1a1405" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<h1>Team sign-in</h1>${ready() ? `<p>For the Apptochain team only.</p><form method="post" action="/team"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required autofocus>${message ? `<p class="no" role="alert" style="margin:12px 0 0">${message}</p>` : ''}<button>Sign in</button></form>` : '<p>This area isn’t set up yet. In Vercel, add a setting named TEAM_PASSWORD with at least 10 characters, then redeploy.</p>'}
+<p style="margin-top:22px"><a href="/">Back to the website</a></p></main></body></html>`;
+
+module.exports = async (req, res) => {
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  const page = (status, html) => { res.setHeader('Content-Type', 'text/html; charset=utf-8'); return res.status(status).send(html); };
+  const file = String(req.query.file || '');
+
+  if (req.method === 'POST') {
+    if (!ready()) return page(503, door());
+    if (!fromThisSite(req)) return page(403, door('Please sign in from this page.'));
+    const b = readBody(req) || Object.fromEntries(new URLSearchParams(typeof req.body === 'string' ? req.body : ''));
+    if (b.leave) { res.setHeader('Set-Cookie', cookie('')); res.setHeader('Location', '/'); return res.status(303).end(); }
+    if (tooMany(req, 'sign-in', 8, 900000, true)) return page(429, door('Too many tries. Wait 15 minutes.'));
+    if (!same(String(b.password || ''), process.env.TEAM_PASSWORD)) { tooMany(req, 'sign-in', 8, 900000); await new Promise(r => setTimeout(r, 600)); return page(401, door('That password isn’t right.')); }
+    res.setHeader('Set-Cookie', cookie(session())); res.setHeader('Location', '/team'); return res.status(303).end();
+  }
+  if (req.method !== 'GET') return res.status(405).end();
+  if (file === 'status') return isTeam(req) ? res.status(200).json({ live: true, ai: !!(process.env.ANTHROPIC_API_KEY && process.env.AI_REVIEW === 'on'), publish: !!(process.env.GITHUB_TOKEN && process.env.GITHUB_REPO) }) : res.status(401).json({ error: 'signed_out' });
+  if (file) {
+    if (!isTeam(req)) return res.status(401).end();
+    if (!Object.hasOwn(FILES, file)) return res.status(404).end();
+    res.setHeader('Content-Type', FILES[file] + '; charset=utf-8'); return res.status(200).send(read(file));
+  }
+  if (!isTeam(req)) return page(ready() ? 401 : 503, door());
+  return page(200, read('tool.html').replace(/(src|href)="([a-z]+\.(?:js|css))"/g, '$1="/team/$2"'));
+};

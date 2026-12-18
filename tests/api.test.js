@@ -1,88 +1,184 @@
 /* Run with: node tests/api.test.js
    Tests the server functions with stand-ins for every outside service. Nothing here touches the internet. */
+const fs = require('fs'), os = require('os'), path = require('path'), zlib = require('zlib');
+const box = fs.mkdtempSync(path.join(os.tmpdir(), 'apto-')); fs.mkdirSync(path.join(box, 'audits')); process.chdir(box); // a folder of published audits just for this test
+
 let bad = 0, n = 0;
-const check = (name, ok, extra) => { n++; if (!ok) { bad++; console.log('FAIL', name, extra === undefined ? '' : JSON.stringify(extra).slice(0, 300)); } };
-const A = '0x' + 'a1'.repeat(20), IMPL = '0x' + 'b2'.repeat(20), OWNER = '0x' + 'c3'.repeat(20);
-const w = h => h.replace(/^0x/, '').padStart(64, '0'), str = t => '0x' + w('20') + w(t.length.toString(16)) + Buffer.from(t).toString('hex').padEnd(64, '0');
+const check = (name, ok, extra) => { n++; if (!ok) { bad++; console.log('FAIL', name, extra === undefined ? '' : JSON.stringify(extra).slice(0, 400)); } };
+const A = '0x' + 'a1'.repeat(20), IMPL = '0x' + 'b2'.repeat(20), OWNER = '0x' + 'c3'.repeat(20), POOL = '0x' + 'd4'.repeat(20);
+const w = h => String(h).replace(/^0x/, '').padStart(64, '0'), hex = v => w(BigInt(v).toString(16)), str = t => '0x' + w('20') + w(t.length.toString(16)) + Buffer.from(t).toString('hex').padEnd(64, '0');
 let world, calls;
-const reply = (body, status) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status: status || 200 });
-global.fetch = async (url, o) => { url = String(url); calls.push({ url, o }); const r = await world(url, o && o.body ? JSON.parse(o.body) : null); if (r instanceof Error) throw r; return r; };
+const reply = (body, status) => new Response(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body), { status: status || 200 });
+global.fetch = async (url, o) => { url = String(url); calls.push({ url, o }); const r = await world(url, o && o.body ? JSON.parse(o.body) : null, o); if (r instanceof Error) throw r; return r; };
 console.error = () => {};
-let ip = 0;
+let ip = 0, cookie = '';
 async function run(file, req) {
-  calls = []; const out = { status: 0, headers: {}, body: null };
-  const res = { setHeader: (k, v) => { out.headers[k.toLowerCase()] = v; }, status: s => { out.status = s; return res; }, json: b => { out.body = b; return res; } };
-  await require('../api/' + file)({ method: 'GET', query: {}, ...req, headers: { host: 'site.test', 'x-forwarded-for': req.ip || '10.0.0.' + (++ip), ...(req.headers || {}) } }, res);
+  calls = []; req = req || {}; const out = { status: 0, headers: {}, body: null };
+  const res = { setHeader: (k, v) => { out.headers[k.toLowerCase()] = v; }, status: s => { out.status = s; return res; }, json: b => { out.body = b; return res; }, send: b => { out.body = b; return res; }, end: b => { if (b) out.body = b; return res; } };
+  await require('../api/' + file)({ method: 'GET', query: {}, ...req, headers: { host: 'site.test', 'x-forwarded-for': req.ip || '10.0.' + (++ip >> 8) + '.' + (ip & 255), ...(req.out ? {} : { cookie }), ...(req.headers || {}) } }, res);
   return out;
 }
-const post = (body, headers, from) => ({ method: 'POST', body, headers: { origin: 'https://site.test', ...(headers || {}) }, ip: from });
+const post = (body, more) => ({ method: 'POST', body, ...(more || {}), headers: { origin: 'https://site.test', ...((more && more.headers) || {}) } });
+const look = (what, q, more) => run('lookup.js', { query: { what, ...q }, ...(more || {}) });
+const never = () => new Error('must not be called');
+
+/* A small pretend token that answers like a real contract would */
+function token(o) {
+  o = { has: { [OWNER]: 1000n }, ...o }; const no = why => ({ error: { code: 3, message: 'execution reverted', data: '0x08c379a0' + w('20') + w(why.length.toString(16)) + Buffer.from(why).toString('hex').padEnd(64, '0') } }), yes = { result: '0x' + hex(1) };
+  return t => {
+    const d = t.data || '0x', s = d.slice(2, 10), arg = i => d.slice(10 + i * 64, 74 + i * 64), who = i => '0x' + arg(i).slice(24), num = i => BigInt('0x' + (arg(i) || '0'));
+    if (o.odd && o.odd(s, t)) return o.odd(s, t);
+    if (d === '0x') return o.takesCoins ? { result: '0x' } : no('');
+    const bal = a => o.has[a.toLowerCase()] || 0n, zero = a => /^0x0{40}$/.test(a);
+    switch (s) {
+      case '06fdde03': return { result: str('My Token') }; case '95d89b41': return { result: str('MTK') }; case '313ce567': return { result: '0x' + hex(18) }; case '18160ddd': return { result: '0x' + hex(1000n * 10n ** 18n) };
+      case '8da5cb5b': return { result: '0x' + w(o.owner || OWNER) }; case '5c975abb': return { result: '0x' + hex(0) }; case '70a08231': return { result: '0x' + hex(bal(who(0))) };
+      case 'a9059cbb': return zero(who(0)) ? no('zero address') : bal(t.from) < num(1) ? no('balance too low') : yes;
+      case '23b872dd': return no('no approval'); case '095ea7b3': return zero(who(0)) ? no('zero address') : yes;
+      case '40c10f19': case '8456cb59': return t.from === OWNER ? yes : no('owner only');
+      default: return no('');
+    }
+  };
+}
+const CODE = '0x6080' + '6340c10f19' + '638456cb59' + '00';
+const chain = o => { o = o || {}; const t = token(o); return (u, b) => {
+  if (u.includes('dexscreener')) return reply({ pairs: o.noPair ? [] : [{ chainId: 'bsc', pairAddress: POOL, baseToken: { address: A.toUpperCase().replace('0X', '0x') }, liquidity: { usd: 5000 }, volume: { h24: 12 }, priceUsd: '0.5', pairCreatedAt: 1700000000000, url: 'https://dexscreener.com/bsc/0x1' }, { chainId: 'ethereum', pairAddress: POOL, baseToken: { address: A }, liquidity: { usd: 9e9 } }, { chainId: 'bsc', pairAddress: POOL, baseToken: { address: IMPL }, liquidity: { usd: 9e9 } }] });
+  if (u.includes('sourcify')) return reply({ match: 'match', deployment: { deployer: OWNER } });
+  if (b.method === 'eth_getBlockByNumber') return reply({ result: { number: '0x64', timestamp: '0x65000000', hash: '0x' + 'ee'.repeat(32) } });
+  if (b.method === 'eth_getCode') return reply({ result: b.params[0] === IMPL ? '0x63a9059cbb' + '63f9f92be4' : o.code || CODE });
+  if (b.method === 'eth_getStorageAt') return reply({ result: o.slot || '0x' + w('0') });
+  return reply(t(b.params[0]));
+}; };
 
 (async () => {
-  let r;
-  // Status never leaks a key
-  process.env.ANTHROPIC_API_KEY = 'secret-key'; r = await run('status.js', {});
-  check('AI stays off until it is switched on', r.body.ai === false && r.body.live === true); check('status shows no key', !JSON.stringify(r.body).includes('secret'));
-  process.env.AI_REVIEW = 'on'; r = await run('status.js', {}); check('AI can be switched on', r.body.ai === true); check('inbox is off by default', r.body.inbox === false);
+  let r, last;
+  /* ---------- The private area ---------- */
+  delete process.env.TEAM_PASSWORD; r = await run('team.js'); check('closed until a password is set', r.status === 503 && /TEAM_PASSWORD/.test(r.body) && !/engine\.js/.test(r.body));
+  r = await run('team.js', post({ password: '' })); check('no password set, no sign-in', r.status === 503 && !r.headers['set-cookie']);
+  process.env.TEAM_PASSWORD = 'short'; r = await run('team.js', post({ password: 'short' })); check('a short password does not open it', r.status === 503 && !r.headers['set-cookie']);
+  process.env.TEAM_PASSWORD = 'a-long-team-password'; r = await run('team.js'); check('visitors see only the sign-in page', r.status === 401 && /Team sign-in/.test(r.body) && !/Scanner/.test(r.body)); check('the area is not indexed or stored', /noindex/.test(r.headers['x-robots-tag']) && /no-store/.test(r.headers['cache-control']));
+  for (const f of ['app.js', 'engine.js', 'library.js', 'report.js', 'tool.css', 'tool.html', 'status']) { r = await run('team.js', { query: { file: f } }); check('visitors can’t open ' + f, r.status === 401 && (!r.body || typeof r.body !== 'string'), r.status); }
+  r = await run('team.js', post({ password: 'wrong-password' })); check('a wrong password is refused', r.status === 401 && !r.headers['set-cookie'] && /isn’t right/.test(r.body));
+  r = await run('team.js', post({ password: 'a-long-team-password' }, { headers: { origin: 'https://evil.test' } })); check('other websites can’t sign in', r.status === 403 && !r.headers['set-cookie']);
+  r = await run('team.js', post('password=a-long-team-password')); check('the form signs in', r.status === 303 && r.headers.location === '/team' && /HttpOnly; Secure; SameSite=Strict/.test(r.headers['set-cookie']), r); const good = r.headers['set-cookie'].split(';')[0];
+  check('the cookie does not hold the password', !/a-long-team/.test(good));
+  cookie = good; r = await run('team.js'); check('the team gets the tool', r.status === 200 && /src="\/team\/app\.js"/.test(r.body) && /href="\/team\/tool\.css"/.test(r.body) && !/src="app\.js"/.test(r.body));
+  for (const f of ['app.js', 'engine.js', 'library.js', 'appscan.js', 'applibrary.js', 'examples.js', 'pdf.js', 'report.js', 'tool.css']) { r = await run('team.js', { query: { file: f } }); check('the team can load ' + f, r.status === 200 && r.body.length > 500 && /javascript|css/.test(r.headers['content-type']), r.status); }
+  for (const f of ['../_shared.js', '..%2f_shared.js', 'tool.html', 'constructor', '__proto__', 'publish.js']) { r = await run('team.js', { query: { file: f } }); check('nothing else is served: ' + f, r.status === 404, r.status); }
+  r = await run('team.js', { query: { file: 'status' } }); check('status says what is set up', r.body.live === true && r.body.ai === false && r.body.publish === false);
+  const [end, sig] = good.slice(9).split('.');
+  for (const c of ['apt_team=' + (Number(end) + 1000) + '.' + sig, 'apt_team=' + end + '.' + '0'.repeat(64), 'apt_team=9999999999999.' + sig, 'apt_team=', 'xapt_team=' + good.slice(9), '']) { r = await run('team.js', { headers: { cookie: c } }); check('a changed cookie is refused: ' + c.slice(0, 30), r.status === 401, r.status); }
+  const clock = Date.now; Date.now = () => clock() + 13 * 3600000; r = await run('team.js'); check('a session ends after 12 hours', r.status === 401); Date.now = clock;
+  process.env.TEAM_PASSWORD = 'another-long-password'; r = await run('team.js'); check('a new password signs everyone out', r.status === 401); process.env.TEAM_PASSWORD = 'a-long-team-password';
+  r = await run('team.js', post('leave=1')); check('sign out clears the cookie', r.status === 303 && /apt_team=;.*Max-Age=0/.test(r.headers['set-cookie']));
+  for (let i = 0; i < 9; i++) last = await run('team.js', post({ password: 'guess' + i }, { ip: '6.6.6.6' })); check('guessing is limited', last.status === 429); last = await run('team.js', post({ password: 'a-long-team-password' }, { ip: '6.6.6.6' })); check('even the right password waits after too many tries', last.status === 429);
+  for (let i = 0; i < 12; i++) last = await run('team.js', post({ password: 'a-long-team-password' }, { ip: '6.6.6.7' })); check('signing in correctly never locks you out', last.status === 303);
 
-  // Source lookup
-  const src = { match: 'exact_match', sources: { 'A.sol': { content: 'contract A {}' } }, compilation: { name: 'A', compilerVersion: '0.8.24' } };
-  world = () => reply(src); r = await run('source.js', { query: { chain: '56', address: A } });
+  /* ---------- Lookups need a signed-in team member ---------- */
+  world = never;
+  for (const what of ['source', 'token', 'live', 'repo', 'deps']) { r = await run('lookup.js', { query: { what, chain: '56', address: A, repo: 'a/b' }, method: what === 'deps' ? 'POST' : 'GET', out: true }); check('visitors can’t look up: ' + what, r.status === 401 && !calls.length); }
+  r = await run('review.js', { ...post({ code: 'contract A {}' }), out: true }); check('visitors can’t use the AI review', r.status !== 200 && !calls.length);
+  for (const what of ['nothing', '__proto__', '']) { r = await look(what, { chain: '56', address: A }); check('unknown lookup: ' + what, r.status === 404 && !calls.length); }
+  for (const q of [{ chain: '999', address: A }, { chain: '56', address: '0x12' }, { chain: '56', address: A + '/../x' }, { chain: '__proto__', address: A }, {}]) { r = await look('source', q); check('bad lookup is refused ' + JSON.stringify(q), r.status === 400 && !calls.length, r); }
+
+  // Source code
+  const src = { match: 'exact_match', creationMatch: 'exact_match', runtimeMatch: 'match', verifiedAt: '2026-01-01T00:00:00Z', sources: { 'A.sol': { content: 'contract A {}' } }, compilation: { name: 'A', compilerVersion: '0.8.24', compilerSettings: { optimizer: { enabled: true, runs: 200 } } }, deployment: { transactionHash: '0x' + 'ab'.repeat(32), blockNumber: '77', deployer: OWNER } };
+  world = () => reply(src); r = await look('source', { chain: '56', address: A });
   check('source is returned', r.status === 200 && r.body.files[0].text === 'contract A {}' && r.body.name === 'A', r.body); check('asks the documented address', calls[0].url.startsWith('https://sourcify.dev/server/v2/contract/56/' + A + '?fields='), calls[0].url);
-  for (const q of [{ chain: '999', address: A }, { chain: '56', address: '0x12' }, { chain: '56', address: A + '/../x' }, { chain: '__proto__', address: A }, {}]) { world = () => new Error('must not be called'); r = await run('source.js', { query: q }); check('bad input is refused ' + JSON.stringify(q).slice(0, 40), r.status === 400 && !calls.length, r); }
-  world = () => reply({ match: null }, 404); r = await run('source.js', { query: { chain: '1', address: A } }); check('unpublished source', r.status === 404 && r.body.error === 'not_verified');
-  world = () => new Error('down'); r = await run('source.js', { query: { chain: '1', address: A } }); check('service down is not called unpublished', r.status === 502 && r.body.error === 'lookup_failed');
-  world = u => reply(u.includes(IMPL) ? { ...src, compilation: { name: 'Logic' } } : { ...src, proxyResolution: { isProxy: true, implementations: [{ address: IMPL }] } }); r = await run('source.js', { query: { chain: '1', address: A } }); check('a proxy leads to the real code', r.body.name === 'Logic' && r.body.proxy === IMPL && r.body.usedImplementation, r.body);
-  process.env.ETHERSCAN_API_KEY = 'k'; world = u => (u.includes('sourcify') ? reply({}, 404) : reply({ result: [{ SourceCode: '{{"sources":{"B.sol":{"content":"contract B {}"}}}}', ContractName: 'B' }] })); r = await run('source.js', { query: { chain: '1', address: A } }); check('explorer fallback', r.body.from === 'Etherscan' && r.body.files[0].name === 'B.sol', r.body); delete process.env.ETHERSCAN_API_KEY;
-  world = () => reply(src); let last; for (let i = 0; i < 31; i++) last = await run('source.js', { query: { chain: '56', address: A }, ip: '9.9.9.9' }); check('lookups are limited', last.status === 429);
+  check('proof of the match is kept', r.body.proof.runtime === 'match' && r.body.proof.creation === 'exact_match' && r.body.proof.optimizer === 'On, 200 runs' && r.body.proof.deployer === OWNER && r.body.proof.block === '77', r.body.proof);
+  world = () => reply({ match: null }, 404); r = await look('source', { chain: '1', address: A }); check('unpublished source', r.status === 404 && r.body.error === 'not_verified');
+  world = () => new Error('down'); r = await look('source', { chain: '1', address: A }); check('service down is not called unpublished', r.status === 502 && r.body.error === 'lookup_failed');
+  world = u => reply(u.includes(IMPL) ? { ...src, compilation: { name: 'Logic' } } : { ...src, proxyResolution: { isProxy: true, implementations: [{ address: IMPL }] } }); r = await look('source', { chain: '1', address: A }); check('a proxy leads to the real code', r.body.usedImplementation && r.body.name === 'Logic' && r.body.proxy === IMPL, r.body);
+  process.env.ETHERSCAN_API_KEY = 'k'; world = u => (u.includes('sourcify') ? reply({}, 404) : reply({ result: [{ SourceCode: '{{"sources":{"B.sol":{"content":"contract B {}"}}}}', ContractName: 'B' }] })); r = await look('source', { chain: '1', address: A }); check('Etherscan is the backup', r.body.from === 'Etherscan' && r.body.files[0].name === 'B.sol' && r.body.proof === null, r.body); delete process.env.ETHERSCAN_API_KEY;
+  world = () => reply(src); for (let i = 0; i < 91; i++) last = await look('source', { chain: '56', address: A }, { ip: '9.9.9.9' }); check('lookups are limited', last.status === 429);
 
   // Token facts
-  const code = '0x6080' + '6340c10f19' + '638456cb59' + '00'; let owner = OWNER, slot = '0x' + w('0');
-  const chain = (u, b) => {
-    if (u.includes('dexscreener')) return reply({ pairs: [{ chainId: 'bsc', baseToken: { address: A.toUpperCase().replace('0X', '0x') }, liquidity: { usd: 5000 }, volume: { h24: 12 }, priceUsd: '0.5', pairCreatedAt: 1700000000000, url: 'https://dexscreener.com/bsc/x' }, { chainId: 'ethereum', baseToken: { address: A }, liquidity: { usd: 9e9 } }, { chainId: 'bsc', baseToken: { address: IMPL }, liquidity: { usd: 9e9 } }] });
-    if (u.includes('sourcify')) return reply({ match: 'match' });
-    if (b.method === 'eth_getCode') return reply({ result: b.params[0] === IMPL ? '0x63a9059cbb' + '63f9f92be4' : code });
-    if (b.method === 'eth_getStorageAt') return reply({ result: slot });
-    const m = { '0x06fdde03': str('My Token'), '0x95d89b41': str('MTK'), '0x313ce567': '0x' + w('12'), '0x18160ddd': '0x' + w((1000n * 10n ** 18n).toString(16)), '0x8da5cb5b': '0x' + w(owner), '0x5c975abb': '0x' + w('0') }[b.params[0].data];
-    return reply(m ? { result: m } : { error: { message: 'execution reverted' } });
-  };
-  world = chain; r = await run('token.js', { query: { chain: '56', address: A } });
-  check('token facts', r.body.name === 'My Token' && r.body.symbol === 'MTK' && r.body.supply === '1000' && r.body.decimals === 18, r.body); check('owner is read', r.body.owner === OWNER && !r.body.renounced, r.body.owner); check('powers are read from the code', r.body.powers.mint && r.body.powers.pause && !r.body.powers.fees, r.body.powers);
+  world = chain(); r = await look('token', { chain: '56', address: A });
+  check('token facts', r.body.name === 'My Token' && r.body.symbol === 'MTK' && r.body.supply === '1000' && r.body.decimals === 18 && r.body.block.number === 100 && r.body.chainId === 56, r.body); check('owner is read', r.body.owner === OWNER && !r.body.renounced); check('powers are read from the code', r.body.powers.mint && r.body.powers.pause && !r.body.powers.blocklist, r.body.powers);
   check('only its own pairs on this chain count', r.body.market.liquidity === 5000 && r.body.market.pairs === 1, r.body.market); check('not paused', r.body.paused === false); check('published', r.body.verified === true); check('no proxy', r.body.proxy === null);
-  owner = '0x' + '0'.repeat(40); r = await run('token.js', { query: { chain: '56', address: A } }); check('given-up ownership', r.body.renounced === true, r.body);
-  slot = '0x' + w(IMPL); r = await run('token.js', { query: { chain: '56', address: A } }); check('upgradeable proxy', r.body.proxy.kind === 'upgradeable' && r.body.proxy.address === IMPL && r.body.powers.blocklist && !r.body.powers.mint, r.body); slot = '0x' + w('0');
-  world = (u, b) => (b && b.method === 'eth_getCode' ? reply({ result: '0x' }) : chain(u, b)); r = await run('token.js', { query: { chain: '56', address: A } }); check('a wallet is not a contract', r.body.isContract === false);
-  world = u => new Error('down'); r = await run('token.js', { query: { chain: '56', address: A } }); check('node down', r.status === 502);
-  world = (u, b) => (u.includes('publicnode') ? reply('busy', 503) : chain(u, b)); r = await run('token.js', { query: { chain: '56', address: A } }); check('second node is tried', r.body.name === 'My Token', r);
-  world = (u, b) => (u.includes('dexscreener') || u.includes('sourcify') ? new Error('down') : chain(u, b)); r = await run('token.js', { query: { chain: '56', address: A } }); check('market trouble does not break the check', r.status === 200 && r.body.market === null && r.body.verified === null, r.body);
-  world = (u, b) => (b && b.method === 'eth_call' ? reply({ result: '0x' + 'ff'.repeat(96) }) : chain(u, b)); r = await run('token.js', { query: { chain: '56', address: A } }); check('nonsense answers are survived', r.status === 200 && r.body.name === '', r.body);
+  world = chain({ owner: '0x' + '0'.repeat(40) }); r = await look('token', { chain: '56', address: A }); check('given-up ownership', r.body.renounced === true);
+  world = chain({ slot: '0x' + w(IMPL) }); r = await look('token', { chain: '56', address: A }); check('upgradeable proxy', r.body.proxy.kind === 'upgradeable' && r.body.proxy.address === IMPL && r.body.powers.blocklist && !r.body.powers.mint, r.body);
+  world = chain({ code: '0x' }); r = await look('token', { chain: '56', address: A }); check('a wallet is not a contract', r.body.isContract === false);
+  world = () => new Error('down'); r = await look('token', { chain: '56', address: A }); check('node down', r.status === 502);
+  const well = chain(); world = (u, b) => (u.includes('publicnode') ? reply('busy', 503) : well(u, b)); r = await look('token', { chain: '56', address: A }); check('second node is tried', r.body.name === 'My Token', r);
+  world = (u, b) => (u.includes('dexscreener') || u.includes('sourcify') ? new Error('down') : well(u, b)); r = await look('token', { chain: '56', address: A }); check('market trouble does not break the check', r.status === 200 && r.body.market === null && r.body.verified === null, r.body);
+  world = (u, b) => (b && b.method === 'eth_call' ? reply({ result: '0x' + 'ff'.repeat(96) }) : well(u, b)); r = await look('token', { chain: '56', address: A }); check('nonsense answers are survived', r.status === 200 && r.body.name === '', r.body);
 
-  // Requests
-  const ok = { project: 'P', contact: 'me@x.test', notes: 'hello' };
-  r = await run('request.js', post(ok)); check('needs setting up first', r.status === 503);
-  process.env.TELEGRAM_BOT_TOKEN = 'T'; process.env.TELEGRAM_CHAT_ID = '5'; world = () => reply({ ok: true });
-  r = await run('request.js', post(ok)); const sent = JSON.parse(calls[0].o.body); check('request is delivered', r.body.sent && sent.chat_id === '5' && /Project: P\nReply to: me@x.test/.test(sent.text) && sent.parse_mode === undefined, sent);
-  r = await run('request.js', post(JSON.stringify(ok))); check('text bodies work', r.body.sent);
-  r = await run('request.js', post({ project: 'P' })); check('contact is required', r.status === 400 && !calls.length);
-  r = await run('request.js', post({ ...ok, website: 'spam' })); check('robots are dropped quietly', r.status === 200 && !calls.length);
-  r = await run('request.js', post(ok, { origin: 'https://evil.test' })); check('other websites are refused', r.status === 403 && !calls.length);
-  r = await run('request.js', { method: 'GET' }); check('only POST', r.status === 405);
-  r = await run('request.js', post({ ...ok, notes: 'x'.repeat(90000) })); check('long notes are cut', JSON.parse(calls[0].o.body).text.length <= 4000);
-  r = await run('request.js', post({ project: {}, contact: [] })); check('odd types are refused', r.status === 400);
-  world = () => reply({ ok: false, description: 'chat not found' }, 400); r = await run('request.js', post(ok)); check('a failed delivery is admitted', r.status === 502 && r.body.error === 'not_sent');
-  world = () => reply({ ok: true }); for (let i = 0; i < 6; i++) last = await run('request.js', post(ok, {}, '8.8.8.8')); check('requests are limited', last.status === 429);
+  // Safe tests against a live token
+  const result = (body, like) => (body.tests.find(t => t.name.includes(like)) || {}).result;
+  world = chain(); r = await look('live', { chain: '56', address: A }); check('a healthy token passes every test', r.body.tests.length === 10 && r.body.tests.every(t => t.result === 'Passed'), r.body.tests); check('every call reads one fixed block', calls.filter(c => /eth_call/.test((c.o || {}).body || '')).every(c => JSON.parse(c.o.body).params[1] === '0x64')); check('it only ever reads', calls.every(c => !/eth_send|personal_|eth_sign/.test((c.o || {}).body || '')));
+  check('the holder used is named', r.body.holder.address === OWNER && /deployed/.test(r.body.holder.kind), r.body.holder); check('running code is fingerprinted', /^[0-9a-f]{64}$/.test(r.body.codeHash) && r.body.codeSize === (CODE.length - 2) / 2);
+  const ok = { result: '0x' + hex(1) };
+  world = chain({ odd: s => s === '23b872dd' && ok }); r = await look('live', { chain: '56', address: A }); check('a token that lets strangers take is failed', result(r.body, 'without approval') === 'Failed' && result(r.body, 'A holder can send') === 'Passed', r.body.tests);
+  world = chain({ odd: (s, t) => s === 'a9059cbb' && t.from === OWNER && { error: { code: 3, message: 'execution reverted' } } }); r = await look('live', { chain: '56', address: A }); check('a token that can’t be sent is failed', result(r.body, 'A holder can send') === 'Failed', r.body.tests);
+  world = chain({ odd: s => s === '40c10f19' && ok }); r = await look('live', { chain: '56', address: A }); check('open owner functions are failed and named', result(r.body, 'owner functions') === 'Failed' && /mint/.test(r.body.tests.find(t => /owner functions/.test(t.name)).detail), r.body.tests);
+  world = chain({ odd: s => s === 'a9059cbb' && ok }); r = await look('live', { chain: '56', address: A }); check('sending more than you hold must be refused', result(r.body, 'more than you hold') === 'Failed');
+  world = chain({ takesCoins: true }); r = await look('live', { chain: '56', address: A }); check('accepting stray coins is reported', result(r.body, 'Coins sent by mistake') === 'Failed');
+  world = chain({ has: {} }); r = await look('live', { chain: '56', address: A }); check('with no holder, tests are marked not run', r.body.holder === null && r.body.tests.filter(t => t.result === 'Not run').length === 3, r.body.tests);
+  world = chain({ code: '0x6080600000' }); r = await look('live', { chain: '56', address: A }); check('no owner functions is not a pass', result(r.body, 'owner functions') === 'Not needed');
+  world = (u, b) => (b && b.method === 'eth_call' ? reply({ error: { code: -32005, message: 'limit exceeded' } }) : well(u, b)); r = await look('live', { chain: '56', address: A }); check('a node that won’t answer never counts as a pass', r.body.tests.every(t => t.result === 'Not run' || t.result === 'Not needed'), r.body.tests);
+  world = chain({ code: '0x' }); r = await look('live', { chain: '56', address: A }); check('a wallet can’t be tested', r.body.isContract === false);
 
-  // AI review
-  const good = { summary: 'S', findings: [{ severity: 'high', title: 'T', place: 'A.f', why: 'W', fix: 'F' }, { severity: 'weird', title: 5 }] };
-  const say = (t, s) => reply({ content: [{ type: 'text', text: t }], stop_reason: s || 'end_turn' });
-  world = () => say(JSON.stringify(good)); r = await run('review.js', post({ code: 'contract A {}', known: ['x'] })); const sentAI = JSON.parse(calls[0].o.body);
-  check('review works', r.status === 200 && r.body.findings.length === 2 && r.body.findings[1].severity === 'medium', r.body); check('review request shape', sentAI.model === 'claude-sonnet-5-5' && sentAI.output_config.format.type === 'json_schema' && calls[0].o.headers['anthropic-version'] === '2026-10-21'); check('the key stays on the server', !JSON.stringify(r.body).includes('secret'));
-  r = await run('review.js', post({ code: 'hello' })); check('review needs a contract', r.status === 400 && !calls.length);
-  r = await run('review.js', post({ code: 'contract A {' + 'x'.repeat(70000) })); check('review has a size limit', r.status === 413 && !calls.length);
-  r = await run('review.js', post({ code: 'contract A {}' }, { origin: 'https://evil.test' })); check('review refuses other websites', r.status === 403 && !calls.length);
-  world = () => say('{"summary": "cut', 'max_tokens'); r = await run('review.js', post({ code: 'contract A {}' })); check('a cut-off answer is an error', r.status === 502);
-  world = () => reply({ error: { type: 'overloaded_error' } }, 529); r = await run('review.js', post({ code: 'contract A {}' })); check('an AI error is passed on', r.status === 502);
-  world = () => say(JSON.stringify(good)); for (let i = 0; i < 6; i++) last = await run('review.js', post({ code: 'contract A {}' }, {}, '7.7.7.7')); check('reviews are limited', last.status === 429);
-  process.env.AI_REVIEW = 'off'; r = await run('review.js', post({ code: 'contract A {}' })); check('review can be switched off', r.status === 503);
+  // A GitHub project, packed the way GitHub packs it
+  const entry = (name, data, type) => { const h = Buffer.alloc(512); h.write(name, 0, 100); h.write('0000644\0', 100); h.write(data.length.toString(8).padStart(11, '0') + '\0', 124); h.write(type || '0', 156); h.write('ustar\0', 257); return Buffer.concat([h, data, Buffer.alloc((512 - data.length % 512) % 512)]); };
+  const note = k => { const s = ' ' + k + '\n'; let l = s.length + 2; l = s.length + String(l).length; return Buffer.from(l + s); }, long = 'p-1/src/' + 'deep/'.repeat(24) + 'Long.sol';
+  const pack = list => zlib.gzipSync(Buffer.concat([entry('pax_global_header', note('comment=' + 'ab'.repeat(20)), 'g'), ...list, Buffer.alloc(1024)]));
+  const F = (name, t) => entry(name, Buffer.from(t));
+  const tar = pack([entry('p-1/', Buffer.alloc(0), '5'), F('p-1/contracts/A.sol', 'contract A {}'), F('p-1/node_modules/x/B.sol', 'contract B {}'), F('p-1/test/C.t.sol', 'contract C {}'), F('p-1/logo.png', 'x'), F('p-1/api/a.js', 'module.exports = 1'), entry('x', note('path=' + long), 'x'), F('short', 'contract Long {}'), F('p-1/input.json', JSON.stringify({ language: 'Solidity', sources: { 'P.sol': { content: 'contract P {}' } } })), F('p-1/data.json', '{"a":1}')]);
+  world = () => reply(tar); r = await look('repo', { repo: 'https://github.com/owner/name.git' }); const names = r.body.files.map(f => f.name);
+  check('a project is read', r.status === 200 && r.body.repo === 'owner/name' && r.body.commit === 'ab'.repeat(20) && names.join() === 'contracts/A.sol,api/a.js,' + long.slice(4) + ',input.json:P.sol', [names, r.body.commit]); check('only GitHub is asked', calls.length === 1 && calls[0].url === 'https://codeload.github.com/owner/name/tar.gz/HEAD', calls[0]);
+  const state = k => r.body.inventory.find(i => i.name === k).state; check('every file is accounted for', /outside|tools/.test(state('node_modules/x/B.sol')) && /tests/.test(state('test/C.t.sol')) && state('logo.png') === 'Listed only' && state('data.json') === 'Listed only' && state('input.json') === 'Read', r.body.inventory);
+  for (const repo of ['', 'https://evil.test/a/b', 'a', '../../x', 'a/..', 'a/b c', 'https://github.com@evil.test/a/b']) { world = never; r = await look('repo', { repo }); check('not a project: ' + repo, r.status === 400 && !calls.length, r); }
+  world = () => reply('', 404); r = await look('repo', { repo: 'a/b' }); check('missing project', r.status === 404 && r.body.error === 'no_repo');
+  world = () => reply(pack([F('p-1/a.png', 'x')])); r = await look('repo', { repo: 'a/b' }); check('a project without code', r.status === 422);
+  world = () => reply(Buffer.from('not a package')); r = await look('repo', { repo: 'a/b' }); check('a broken download is survived', r.status === 413);
 
-  console.log((n - bad) + ' of ' + n + ' server tests passed'); process.exit(bad ? 1 : 0);
+  // Known package problems
+  const deps = (list, more) => run('lookup.js', { ...post({ packages: list }, more), query: { what: 'deps' } });
+  world = (u, b) => (u.endsWith('querybatch') ? reply({ results: b.queries.map(q => (q.package.name === 'bad' ? { vulns: [{ id: 'GHSA-aaaa-bbbb-cccc' }] } : {})) }) : reply({ summary: 'It leaks', database_specific: { severity: 'HIGH' } }));
+  r = await deps([{ name: 'good', version: '1.0.0' }, { name: 'bad', version: '2.0.0' }, { name: '@a/b', version: '1.2.3-beta.1' }, { name: '../x', version: '1' }, { name: 'ranged', version: '^1.0.0' }]); check('packages are compared', r.body.checked === 3 && r.body.hits.length === 1 && r.body.hits[0].name === 'bad' && r.body.detail['GHSA-aaaa-bbbb-cccc'].level === 'high', r.body);
+  r = await deps([]); check('no packages', r.status === 400); r = await deps([{ name: 'good', version: '1.0.0' }], { headers: { origin: 'https://evil.test' } }); check('package check refuses other websites', r.status === 403 && !calls.length);
+  world = () => reply({}, 500); r = await deps([{ name: 'good', version: '1.0.0' }]); check('a failed comparison is not "none found"', r.status === 502);
+
+  /* ---------- Publishing ---------- */
+  const PDF = Buffer.from('%PDF-1.7 test').toString('base64'), audit = { name: 'Čool Token', kind: 'Token audit', date: '2026-12-18', summary: 'Fine', network: 'BNB Chain', address: A, reviewer: 'R', counts: { critical: 0, high: 0, medium: 1, low: 'x' }, pdf: PDF };
+  world = never; r = await run('publish.js', { ...post(audit), out: true }); check('visitors can’t publish', r.status === 401 && !calls.length);
+  r = await run('publish.js', post(audit, { headers: { origin: 'https://evil.test' } })); check('other websites can’t publish', r.status === 403 && !calls.length);
+  r = await run('publish.js', post(audit)); check('publishing needs setting up', r.status === 503 && !calls.length);
+  process.env.GITHUB_TOKEN = 'gh-secret'; process.env.GITHUB_REPO = 'me/site'; r = await run('team.js', { query: { file: 'status' } }); check('status shows no secrets', r.body.publish === true && !JSON.stringify(r.body).includes('gh-secret'));
+  const repo = {}; let clash = 0, sha = 1;
+  const github = (u, b, o) => {
+    const m = /^https:\/\/api\.github\.com\/repos\/me\/site\/contents\/(.+)$/.exec(u); if (!m || o.headers.authorization !== 'Bearer gh-secret') return reply({}, 400); const f = decodeURIComponent(m[1]), old = repo[f];
+    if (o.method === 'GET') return old ? reply({ sha: old.sha, content: old.content.replace(/(.{60})/g, '$1\n') }) : reply({}, 404);
+    if (clash && f.endsWith('list.json')) { clash--; return reply({}, 409); } if (old ? b.sha !== old.sha : b.sha) return reply({}, 409);
+    if (o.method === 'DELETE') { delete repo[f]; return reply({}); } repo[f] = { sha: 's' + sha++, content: b.content }; return reply({});
+  };
+  const list = () => JSON.parse(Buffer.from(repo['audits/list.json'].content, 'base64').toString('utf8'));
+  world = github; r = await run('publish.js', post(audit)); const file = 'Cool-Token-audit-2026-12-18.pdf'; check('an audit is published', r.status === 200 && r.body.file === file && repo['audits/' + file].content === PDF, r); check('its details are listed', list().length === 1 && list()[0].name === 'Čool Token' && list()[0].counts.medium === 1 && list()[0].counts.low === 0, list());
+  clash = 1; r = await run('publish.js', post({ ...audit, name: 'Second' })); check('a clash is retried', r.status === 200 && list().length === 2, r); r = await run('publish.js', post({ ...audit, summary: 'Updated' })); check('publishing again replaces it', r.status === 200 && list().length === 2 && list()[0].summary === 'Updated', list());
+  for (const [k, v] of [['pdf', 'bm90IGEgcGRm'], ['pdf', '<svg>'], ['pdf', ''], ['name', ''], ['date', '18/12/2026'], ['date', '']]) { world = never; r = await run('publish.js', post({ ...audit, [k]: v })); check('refused: ' + k + ' ' + v, r.status === 400 && !calls.length, r); }
+  r = await run('publish.js', post({ ...audit, pdf: Buffer.concat([Buffer.from('%PDF-'), Buffer.alloc(3.2e6)]).toString('base64') })); check('a huge file is refused', r.status === 413 && !calls.length);
+  world = github; r = await run('publish.js', post({ ...audit, name: '../../api/team', address: '<script>' })); check('a name can’t leave the audits folder', /^[\w-]+\.pdf$/.test(r.body.file) && Object.keys(repo).every(k => /^audits\/[^/]+$/.test(k)) && list()[0].address === '', [r.body, Object.keys(repo)]);
+  for (const f of ['list.json', '../index.html', 'a/b.pdf', '']) { world = never; r = await run('publish.js', post({ remove: f || 'x' })); check('only an audit can be taken down: ' + f, r.status === 400 && !calls.length, r); }
+  world = github; r = await run('publish.js', post({ remove: file })); check('an audit is taken down', r.status === 200 && !repo['audits/' + file] && !list().some(x => x.file === file), r); r = await run('publish.js', post({ remove: 'Nothing.pdf' })); check('taking down what isn’t there', r.status === 404);
+  world = () => reply({ message: 'Bad credentials' }, 401); r = await run('publish.js', post(audit)); check('a refused key is explained', r.status === 502 && r.body.error === 'no_access', r.body);
+  world = (u, b, o) => (u.endsWith('list.json') && o.method === 'GET' ? reply({ sha: 'x', content: Buffer.from('{broken').toString('base64') }) : github(u, b, o)); r = await run('publish.js', post(audit)); check('a damaged list is never overwritten', r.status === 502, r);
+
+  /* ---------- The public list ---------- */
+  world = never; r = await run('audits.js', { out: true }); check('no audits yet', r.status === 200 && r.body.audits.length === 0);
+  for (const f of ['Alpha-Token-2026-11-02.pdf', 'Beta.pdf', 'list.json', 'notes.txt', '.hidden.pdf']) fs.writeFileSync(path.join(box, 'audits', f), '%PDF-');
+  fs.writeFileSync(path.join(box, 'audits', 'list.json'), JSON.stringify([{ file: 'Beta.pdf', name: 'Beta \u202eFinance', kind: 'Security audit', date: '2026-12-01', summary: 's'.repeat(900), address: 'javascript:alert(1)', counts: { critical: -1, high: 2, medium: '<b>' } }, { file: 'gone.pdf', name: 'Gone' }, null, 5]));
+  r = await run('audits.js', { out: true }); check('only PDFs that exist are listed, newest first', r.body.audits.map(a => a.file).join() === 'Beta.pdf,Alpha-Token-2026-11-02.pdf', r.body); check('an uploaded PDF explains itself', r.body.audits[1].name === 'Alpha Token' && r.body.audits[1].date === '2026-11-02', r.body.audits[1]);
+  check('details are cleaned', r.body.audits[0].name === 'Beta Finance' && r.body.audits[0].address === '' && r.body.audits[0].open.high === 2 && r.body.audits[0].open.critical === 0 && r.body.audits[0].summary.length === 400, r.body.audits[0]);
+  fs.writeFileSync(path.join(box, 'audits', 'list.json'), '{oops'); r = await run('audits.js', { out: true }); check('a broken list still shows the PDFs', r.body.audits.length === 2);
+
+  /* ---------- AI review ---------- */
+  const answer = { summary: 'S', findings: [{ severity: 'high', title: 'T', place: 'A.f', why: 'W', fix: 'F' }, { severity: 'weird', title: 5 }] }, says = (t, s) => reply({ content: [{ type: 'text', text: t }], stop_reason: s || 'end_turn' });
+  process.env.ANTHROPIC_API_KEY = 'secret-key'; world = never; r = await run('review.js', post({ code: 'contract A {}' })); check('AI stays off until it is switched on', r.status === 503 && !calls.length); process.env.AI_REVIEW = 'on';
+  world = () => says(JSON.stringify(answer)); r = await run('review.js', post({ code: 'contract A {}', known: ['x'] })); const sent = JSON.parse(calls[0].o.body); check('review works', r.status === 200 && r.body.findings.length === 2 && r.body.findings[1].severity === 'medium', r.body); check('review request shape', sent.model === 'claude-sonnet-5-5' && sent.output_config.format.type === 'json_schema');
+  r = await run('review.js', { ...post({ code: 'contract A {}' }), out: true }); check('review needs a sign-in', r.status === 401 && !calls.length); r = await run('review.js', post({ code: 'hello' })); check('review needs a contract', r.status === 400 && !calls.length); r = await run('review.js', post({ code: 'contract A {' + 'x'.repeat(70000) })); check('review has a size limit', r.status === 413 && !calls.length);
+  r = await run('review.js', post({ code: 'contract A {}' }, { headers: { origin: 'https://evil.test' } })); check('review refuses other websites', r.status === 403 && !calls.length); world = () => says('{"summary": "cut', 'max_tokens'); r = await run('review.js', post({ code: 'contract A {}' })); check('a cut-off answer is an error', r.status === 502);
+  world = () => says(JSON.stringify(answer)); for (let i = 0; i < 6; i++) last = await run('review.js', post({ code: 'contract A {}' }, { ip: '7.7.7.7' })); check('reviews are limited', last.status === 429);
+
+  fs.rmSync(box, { recursive: true, force: true }); console.log((n - bad) + ' of ' + n + ' server tests passed'); process.exit(bad ? 1 : 0);
 })();

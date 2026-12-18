@@ -2,8 +2,8 @@
 // Optional second look by Claude. Off unless both settings exist in Vercel:
 //   ANTHROPIC_API_KEY   your own key (each review is charged to it)
 //   AI_REVIEW           the word: on
-// Optional: AI_MODEL (default claude-sonnet-5-5), AI_PER_HOUR (default 5 for each visitor), AI_PER_DAY (default 100 in total)
-const { tooMany, fromThisSite, getJSON, readBody, text } = require('./_shared');
+// Optional: AI_MODEL (default claude-sonnet-5-5), AI_PER_HOUR (default 5 for each person), AI_PER_DAY (default 100 in total)
+const { tooMany, fromThisSite, getJSON, readBody, text, isTeam } = require('./_shared');
 
 const MODEL = process.env.AI_MODEL || 'claude-sonnet-5-5';
 const MAX_CODE = 60000;
@@ -32,6 +32,7 @@ module.exports = async (req, res) => {
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).json({ error: 'method' }); }
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key || process.env.AI_REVIEW !== 'on') return res.status(503).json({ error: 'not_configured' });
+  if (!isTeam(req)) return res.status(401).json({ error: 'signed_out' });
   if (!fromThisSite(req)) return res.status(403).json({ error: 'forbidden' });
   const b = readBody(req), code = b && typeof b.code === 'string' ? b.code : '';
   if (!/\b(contract|library)\s+\w/.test(code)) return res.status(400).json({ error: 'bad_request' });

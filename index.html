@@ -3,174 +3,110 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Apptochain</title>
-<meta name="claude:search" content="Apptochain is a smart contract audit platform. People paste, upload or look up Solidity code and get a security score, problems ranked by harm, owner powers and who can call each function. It also has token checks, a saved workspace, practice reports, a library of 57 problems and audit requests. Gold, black and white, with a dark code console.">
-<meta name="description" content="Scan Solidity smart contracts for 57 known problems, see what the owner can do, check live tokens and request a human audit.">
-<meta property="og:title" content="Apptochain: smart contract scanner and audits">
-<meta property="og:description" content="Paste a contract and get a security score, ranked problems and plain-English fixes.">
-<meta name="theme-color" content="#14161a">
+<title>Apptochain smart contract audits</title>
+<meta name="claude:search" content="Website of Apptochain, a smart contract audit team. Visitors read who the team is and what each audit covers, open published audit reports, download two sample reports, and ask for an audit on Telegram. Gold field with real report pages, then ink, white and gold bands in the style of the report cover.">
+<meta name="description" content="Apptochain audits tokens, smart contracts and the websites around them. Read our published audits, or ask for your own on Telegram.">
+<meta property="og:title" content="Apptochain smart contract audits">
+<meta property="og:description" content="We audit tokens, smart contracts and the websites around them. Every problem, the line it’s on and how to fix it.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#f3ba2f">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f3ba2f'/%3E%3Cpath d='M9 22 16 8l7 14M11.5 17h9' stroke='%231a1405' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=JetBrains+Mono:wght@400&display=swap">
 <link rel="stylesheet" href="styles.css">
 </head>
-<body>
-<header class="top"><div class="in">
-  <a class="logo" href="#top"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#f3ba2f"/><path d="M9 22 16 8l7 14M11.5 17h9" stroke="#1a1405" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Apptochain</a>
-  <nav class="wide" aria-label="Main"><a href="#scan">Scanner</a><a href="#token">Token check</a><a href="#workspace">Workspace</a><a href="#reports">Reports</a><a href="#library">Library</a><a href="#services">Services</a></nav>
-  <a class="btn gold small" href="#request">Request an audit</a>
+<body id="top">
+<a class="skip" href="#main">Skip to the content</a>
+
+<header class="bar"><div class="in">
+  <a class="logo" href="#top"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#14161a"/><path d="M9 22 16 8l7 14M11.5 17h9" stroke="#f3ba2f" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Apptochain</a>
+  <nav aria-label="Main"><a href="#about">About us</a><a href="#reports">What you get</a><a href="#audits">Published audits</a></nav>
+  <a class="btn" href="#contact">Contact us</a>
 </div></header>
 
-<main>
-<!-- Home -->
-<div class="view" id="top">
-  <section class="hero"><div class="in">
-    <div class="pitch"><h1>Scan your smart contract before someone attacks it</h1>
-      <p>Paste Solidity code and get a security score, every problem ranked by harm, and a plain-English fix for each. It’s free, and pasted code stays in your browser.</p></div>
-    <div class="console" id="console-home"></div>
-  </div></section>
+<main id="main">
+<section class="hero"><div class="in">
+  <div class="pitch">
+    <h1>Smart contract audits, line by line</h1>
+    <p>Send us your token or contract on Telegram. You get a PDF report that shows every problem we find, the line it’s on and how to fix it.</p>
+    <div class="acts"><a class="btn" data-telegram href="https://t.me/apptochain" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></svg>Request an audit on Telegram</a><a class="btn line" href="#audits">See published audits</a></div>
+  </div>
+  <div class="pages"><img src="img/report-cover.webp" width="900" height="1273" alt="Cover of our sample report on Piggy Vault, a practice project that scores 11 out of 100"><img src="img/report-findings.webp" width="900" height="1273" alt="A page of the same report: a list of problems by harm, then the faulty line of code marked in red"></div>
+</div></section>
 
-  <section><div class="in">
-    <h2>What you get from one scan</h2>
-    <p class="lead">These are live results for Piggy Vault, a practice contract we wrote with mistakes in it.</p>
-    <div class="show" id="show"></div>
-  </div></section>
+<section id="about" class="ink"><div class="in duo">
+  <div>
+    <h2>About us</h2>
+    <p>Apptochain is a smart contract audit team, founded by Evans Ekpekurede. We check tokens, smart contracts, and the websites and servers around them.</p>
+    <p>Our own scanner looks for 87 known problems first. Then a person reads the code for what software misses, such as a rule that lets one user lock another user’s money.</p>
+  </div>
+  <dl>
+    <div><dt>We explain each problem</dt><dd>You see where it is, what could go wrong, how serious it is and how to fix it.</dd></div>
+    <div><dt>We say what we didn’t check</dt><dd>Every report lists the work that wasn’t done, so nobody reads too much into it.</dd></div>
+    <div><dt>We never ask for your keys</dt><dd>An audit needs your code or contract address. It never needs a recovery phrase, a private key or access to your wallet.</dd></div>
+  </dl>
+</div></section>
 
-  <section class="panel"><div class="in duo">
-    <div><h2>See what a token’s owner can still do</h2>
-      <p class="lead">Many launch tokens leave one wallet with special powers. Every scan lists them in plain words, so a team can fix them and a buyer can decide.</p>
-      <div class="acts"><a class="btn" href="#token">Check a live token</a></div></div>
-    <div id="show-powers"></div>
-  </div></section>
+<section id="reports"><div class="in">
+  <h2>What you get</h2>
+  <div class="kinds">
+    <article>
+      <img src="img/report-token.webp" width="1000" height="625" loading="lazy" alt="From the sample token audit: a table that answers what the token can do, such as whether wallets can be blocked">
+      <h3>Token audit</h3>
+      <p>For one token, live or about to launch.</p>
+      <ul>
+        <li>What the owner can do: create tokens, raise fees, block wallets or stop trading</li>
+        <li>Whether the published code matches the code on the blockchain</li>
+        <li>Safe tests on the live contract, with nothing sent or spent</li>
+        <li>How the token works with wallets and exchanges</li>
+      </ul>
+      <a class="btn line" data-pdf href="samples/Sample-Token-Audit.pdf" target="_blank" rel="noopener">See a sample token audit (PDF)</a>
+    </article>
+    <article>
+      <img src="img/report-map.webp" width="1000" height="625" loading="lazy" alt="From the sample full audit: a map of how the web page, wallet, server and contract connect">
+      <h3>Full security audit</h3>
+      <p>For a whole project: contracts, website and server.</p>
+      <ul>
+        <li>Every contract: who can call what, and when money leaves</li>
+        <li>The website: wallet buttons, outside scripts and unsafe input</li>
+        <li>The server: secret keys, sign-in and repeated requests</li>
+        <li>Outside packages with publicly known problems</li>
+      </ul>
+      <a class="btn line" data-pdf href="samples/Sample-Full-Audit.pdf" target="_blank" rel="noopener">See a sample full audit (PDF)</a>
+    </article>
+  </div>
+  <p class="note">Both samples use practice code that we wrote with mistakes in it. They’re made by our scanner alone and aren’t client work.</p>
+  <p class="note" id="pdf-say" role="status" hidden></p>
+</div></section>
 
-  <section><div class="in">
-    <h2>When a scan isn’t enough, ask for a person</h2>
-    <p class="lead">Scanners match patterns. They can’t tell whether your rules are fair. Our practice report shows a serious problem the scanner missed and a reader found.</p>
-    <ol class="steps"><li><h3>Send the scan</h3><p>Your results go with the request, so the scope is clear from the start.</p></li><li><h3>Agree the quote</h3><p>It names the files, the price and the dates before work begins.</p></li><li><h3>Fix and recheck</h3><p>You get ranked findings. We read your repairs and record what is solved.</p></li><li><h3>Show the result</h3><p>If you agree, the report is listed with a code fingerprint anyone can check.</p></li></ol>
-    <div class="acts"><a class="btn gold" href="#request">Request an audit</a><a class="btn line" href="#report-p001">Read the practice report</a></div>
-  </div></section>
+<section id="audits" class="panel"><div class="in">
+  <div class="head"><h2>Published audits</h2><div id="find" hidden><label for="search">Find a project</label><input id="search" type="search" placeholder="Name or contract address" autocomplete="off"></div></div>
+  <div id="list" aria-live="polite"><p class="note">Loading the list…</p></div>
+  <div class="claim"><h3>Did a project say we audited it?</h3><p>If it isn’t listed here, ask us on Telegram before you trust it. A real report also carries a fingerprint of the exact code we audited.</p></div>
+</div></section>
 
-  <section class="ink"><div class="in duo">
-    <div><h2>57 checks, all explained</h2><p class="lead">The library shows risky code beside safer code for every check the scanner runs.</p><div class="acts"><a class="btn gold" href="#library">Open the library</a></div></div>
-    <div id="show-library" class="bars"></div>
-  </div></section>
-</div>
-
-<!-- Scanner -->
-<div class="view" id="scan" hidden><section class="tight"><div class="in">
-  <h1>Scanner</h1>
-  <div class="console" id="console-scan"></div>
-  <div id="result" class="result"></div>
-</div></section></div>
-
-<!-- Token check -->
-<div class="view" id="token" hidden><section class="tight"><div class="in">
-  <h1>Token check</h1>
-  <p class="lead">Enter a token’s contract address. Apptochain reads the blockchain and shows who controls it, which powers its code contains and how much liquidity it has.</p>
-  <form id="token-form" class="ask">
-    <div><label for="token-chain">Network</label><select id="token-chain"><option value="56">BNB Chain</option><option value="1">Ethereum</option><option value="8453">Base</option></select></div>
-    <div class="grow"><label for="token-address">Contract address</label><input id="token-address" placeholder="0x…" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text"></div>
-    <button class="btn gold">Check token</button>
-  </form>
-  <p class="note">Try one: <button class="link" type="button" data-try="56:0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c">Wrapped BNB</button> <button class="link" type="button" data-try="1:0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2">Wrapped Ether</button></p>
-  <div id="token-result" class="result" aria-live="polite"></div>
-</div></section></div>
-
-<!-- Workspace -->
-<div class="view" id="workspace" hidden><section class="tight"><div class="in">
-  <h1>Workspace</h1>
-  <p class="lead">Your saved scans and audit requests. They’re kept in this browser on this device, and nobody else can see them.</p>
-  <div id="work"></div>
-</div></section></div>
-
-<!-- Reports -->
-<div class="view" id="reports" hidden><section class="tight"><div class="in">
-  <h1>Reports</h1>
-  <p class="lead">Client audits appear here once the client agrees to publish. Until then, the practice reports show what you’d receive.</p>
-  <div class="chips" id="report-filter" role="group" aria-label="Show"></div>
-  <div id="report-list"></div>
-  <div class="verify"><h2>Is this the code that was reviewed?</h2>
-    <p class="lead">Changing one character changes a contract’s fingerprint. Choose the contract’s file or paste its code to see whether it matches a report here.</p>
-    <label for="verify-code">Contract code</label><textarea id="verify-code" class="mono" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
-    <div class="acts"><button class="btn" id="verify-go">Check fingerprint</button><label class="btn line file">Choose a file<input type="file" id="verify-file" accept=".sol,.txt" multiple></label></div>
-    <div id="verify-result" aria-live="polite"></div></div>
-</div></section></div>
-<div class="view" id="report" data-nav="reports" hidden><section class="tight"><div class="in" id="report-body"></div></section></div>
-
-<!-- Library -->
-<div class="view" id="library" hidden><section class="tight"><div class="in">
-  <h1>Problem library</h1>
-  <p class="lead">Every check the scanner runs, with what can go wrong, how to fix it, and risky code beside safer code.</p>
-  <div class="ask"><div class="grow"><label for="lib-search">Search</label><input id="lib-search" type="search" placeholder="For example, owner or signature"></div><div><label for="lib-cat">Topic</label><select id="lib-cat"></select></div></div>
-  <div class="chips" id="lib-sev" role="group" aria-label="Severity"></div>
-  <p id="lib-count" class="note" aria-live="polite"></p>
-  <div id="lib-list"></div>
-</div></section></div>
-
-<!-- Services -->
-<div class="view" id="services" hidden>
-  <section class="tight"><div class="in"><h1>Audits and services</h1><p class="lead">Work done by people, for when a scan isn’t enough. Each job gets its own quote.</p><div id="service-list"></div></div></section>
-  <section class="panel"><div class="in duo"><div><h2>What shapes your quote</h2><p class="lead">Price follows size and risk, so we look first and quote second.</p><div class="acts"><a class="btn gold" href="#request">Ask for a quote</a></div></div>
-    <dl class="facts"><div><dt>Amount of code</dt><dd>One short contract costs less than many that call each other.</dd></div><div><dt>Outside connections</dt><dd>Price feeds, bridges and other protocols add work.</dd></div><div><dt>Readiness</dt><dd>Finished code with passing tests is quicker to review.</dd></div><div><dt>Documents</dt><dd>Improving a clear draft is a smaller job than starting from notes.</dd></div></dl></div></section>
-</div>
-
-<!-- Method -->
-<div class="view" id="method" hidden><section class="tight"><div class="in prose">
-  <h1>How the scanner works</h1>
-  <p class="lead">It reads the structure of your code: each function, who may call it, what it changes and when money moves. Then it looks for 57 known problems.</p>
-  <h2>How the score is worked out</h2>
-  <p>A contract starts at 100. Each open problem takes points away according to its harm, and repeats of the same problem count for less each time. Marking a problem as fixed gives the points back.</p>
-  <div class="bars" id="weights"></div>
-  <p>A contract with an open critical problem can’t score above 39. With an open high-risk problem, it can’t score above 69.</p>
-  <h2>How well it does</h2>
-  <p>We tested it on SmartBugs Curated, a public collection of 143 contracts with known flaws. It found the listed kind of problem in 127 of them. We used that collection while building the scanner, so expect it to miss more on code it hasn’t seen.</p>
-  <p>We also ran it on OpenZeppelin’s contracts, about 19,000 lines of widely used code. It raised no critical or high-risk alarms there.</p>
-  <h2>What it can’t do</h2>
-  <ul><li>Judge whether your rules are fair, complete or profitable</li><li>Run your code or test how it behaves with real money</li><li>See problems in imported files you haven’t included</li><li>Prove that a contract is safe</li></ul>
-  <p>Treat a high score as “no known patterns found”. It isn’t an audit, and it isn’t advice to buy or invest.</p>
-  <div class="acts"><a class="btn gold" href="#scan">Scan a contract</a></div>
-</div></section></div>
-
-<!-- Guides -->
-<div class="view" id="guides" hidden><section class="tight"><div class="in">
-  <h1>Guides for a safer launch</h1>
-  <p class="jump"><a href="#prepare-code">Prepare your code</a><a href="#read-findings">Read a finding</a><a href="#launch-day">Plan launch day</a><a href="#fake-auditors">Spot a fake auditor</a></p>
-  <article id="prepare-code"><h2>Prepare your code for review</h2><ul class="rows"><li><strong>Freeze one version</strong>Choose a commit and stop adding features to it.</li><li><strong>Make the tests pass</strong>Reviewers should hunt hidden problems, not repair a broken build.</li><li><strong>Write down what must never happen</strong>For example, nobody can take out more than they put in.</li><li><strong>List every role</strong>Say who can pause, mint, upgrade or change fees, and which wallet holds each power.</li><li><strong>Name what you rely on</strong>Include price feeds, bridges, libraries and outside contracts.</li><li><strong>Delete unused code</strong>It still ships, and it still takes time to read.</li></ul></article>
-  <article id="read-findings"><h2>Read a finding by the harm it can do</h2><ul class="rows"><li><strong><span class="sev critical">Critical</span></strong>Anyone could take or lock users’ money. Don’t launch until it’s fixed.</li><li><strong><span class="sev high">High</span></strong>Users could lose money if one condition is met or a trusted person acts badly. Fix it before launch.</li><li><strong><span class="sev medium">Medium</span></strong>Harm is limited, or depends on someone being tricked. Fix it, or write down why you accept it.</li><li><strong><span class="sev low">Low</span></strong>A weak habit that could matter later. Fix it when you next change the code.</li><li><strong><span class="sev info">Note</span></strong>Worth knowing. It doesn’t affect the score.</li></ul></article>
-  <article id="launch-day"><h2>Plan a quiet launch day</h2><ul class="rows"><li><strong>Deploy the reviewed version</strong>Compare its fingerprint with the one in the report first.</li><li><strong>Verify the source</strong>Publish it on the block explorer so anyone can compare it.</li><li><strong>Hand over control</strong>Move owner powers to a wallet that needs several people to approve.</li><li><strong>Start small</strong>Limit deposits for the first days, then raise the limit.</li><li><strong>Keep addresses in one place</strong>Fakes appear quickly, so point every channel to the same page.</li><li><strong>Decide who can pause</strong>Agree who is watching and what makes you stop.</li></ul></article>
-  <article id="fake-auditors"><h2>Spot a fake auditor</h2><p class="lead">Use these checks on anyone, including us.</p><ul class="rows"><li><strong>They want a seed phrase or private key</strong>They’re after your wallet. No review needs either one, and we never ask.</li><li><strong>They promise a pass before reading the code</strong>The result is for sale, so it’s worth nothing.</li><li><strong>The report names no exact version</strong>Nobody can tell what was checked.</li><li><strong>It lists no findings and no limits</strong>Ask what was read, by whom and for how long.</li><li><strong>They rush you to pay today</strong>Real work has to be sized before it can be priced.</li></ul></article>
-</div></section></div>
-
-<!-- Request -->
-<div class="view" id="request" hidden><section class="tight"><div class="in request">
-  <div><h1>Request an audit</h1><p class="lead">Tell us what you’re building. We never need a seed phrase, a private key or access to your wallet.</p><p id="request-how" class="note"></p></div>
-  <div><form id="request-form" novalidate>
-    <div><label for="r-project">Project name</label><input id="r-project" maxlength="120" autocomplete="organization"></div>
-    <div><label for="r-contact">How we can reach you</label><input id="r-contact" maxlength="120" placeholder="Email or Telegram name"></div>
-    <div><label for="r-service">Help needed</label><select id="r-service"></select></div>
-    <div><label for="r-chain">Network</label><input id="r-chain" maxlength="60" placeholder="For example, BNB Chain"></div>
-    <div><label for="r-link">Link to the code</label><input id="r-link" maxlength="300" placeholder="Optional" inputmode="url"></div>
-    <div><label for="r-launch">Target launch</label><input id="r-launch" maxlength="80" placeholder="A month is fine"></div>
-    <div class="full"><label for="r-scan">Attach a scan</label><select id="r-scan"></select></div>
-    <div class="full"><label for="r-notes">What does it do?</label><textarea id="r-notes" rows="5" maxlength="2000"></textarea></div>
-    <div class="trap" aria-hidden="true"><label for="r-website">Leave this empty</label><input id="r-website" tabindex="-1" autocomplete="off"></div>
-    <div class="full"><p id="request-error" class="error" role="alert" hidden></p><button class="btn gold" id="request-go">Prepare request</button></div>
-  </form><div id="request-done" aria-live="polite"></div></div>
-</div></section></div>
+<section id="contact" class="gold"><div class="in duo">
+  <div>
+    <h2>Ask for an audit</h2>
+    <ol>
+      <li><strong>Message us on Telegram.</strong> Send the contract address, or a link to your code on GitHub.</li>
+      <li><strong>Agree the details.</strong> We tell you what we’ll check, the price and when it will be ready.</li>
+      <li><strong>Read your report.</strong> Fix the problems, then send us the new code so we can check it again.</li>
+      <li><strong>Publish it if you like.</strong> With your permission, we add the report to this page.</li>
+    </ol>
+  </div>
+  <div class="card">
+    <a class="btn gold" data-telegram href="https://t.me/apptochain" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></svg>Open Telegram</a>
+    <p>On our channel, tap the message button at the bottom to write to us.</p>
+    <p class="safe"><strong>Watch out for fakes.</strong> Before you talk or pay, check the address: <span class="handle" data-handle>t.me/apptochain</span> on Telegram and <a class="handle" href="https://x.com/apptochain" target="_blank" rel="noopener">x.com/apptochain</a> on X. Anyone who asks for your recovery phrase or private key is a thief, even if they use our name.</p>
+  </div>
+</div></section>
 </main>
 
-<footer><div class="in"><div><strong>Apptochain</strong><p>A scan finds known patterns. It can’t prove that a contract is safe, and it isn’t investment advice.</p></div>
-  <nav aria-label="More"><a href="#services">Services</a><a href="#method">How the scanner works</a><a href="#guides">Guides</a><a href="https://t.me/apptochain">Telegram</a><a href="https://x.com/apptochain">X</a></nav></div></footer>
-
-<nav class="tabs" aria-label="Sections">
-  <a href="#scan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/></svg>Scan</a>
-  <a href="#token"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M9 10.5h4.5a1.5 1.5 0 0 1 0 3h-3"/></svg>Token</a>
-  <a href="#workspace"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a1 1 0 0 1 1-1h5l2 2h7a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/></svg>Saved</a>
-  <a href="#reports"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM9 12h6M9 16h4"/></svg>Reports</a>
-  <a href="#library"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4v16H5zM9 4h4v16H9zM14 5l4-1 3 15-4 1z"/></svg>Library</a>
-</nav>
-<script src="js/engine.js"></script>
-<script src="js/library.js"></script>
-<script src="js/reports.js"></script>
-<script src="js/app.js"></script>
+<footer><div class="in">
+  <p>An audit lowers risk. It can’t prove that code is safe, and it isn’t investment advice.</p>
+  <nav aria-label="Footer"><a data-telegram href="https://t.me/apptochain" target="_blank" rel="noopener">Telegram</a><a href="https://x.com/apptochain" target="_blank" rel="noopener">X</a><a href="#top">Back to the top</a></nav>
+</div></footer>
+<script src="js/site.js"></script>
 </body>
 </html>

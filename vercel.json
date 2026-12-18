@@ -1,6 +1,15 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "functions": { "api/review.js": { "maxDuration": 60 } },
+  "functions": {
+    "api/team.js": { "includeFiles": "api/_tool/**" },
+    "api/audits.js": { "includeFiles": "audits/**" },
+    "api/lookup.js": { "maxDuration": 60 },
+    "api/review.js": { "maxDuration": 60 }
+  },
+  "rewrites": [
+    { "source": "/team", "destination": "/api/team" },
+    { "source": "/team/:file", "destination": "/api/team?file=:file" }
+  ],
   "headers": [
     {
       "source": "/(.*)",

@@ -1,22 +1,11 @@
-/* Apptochain report list.
-
-   type 'Practice'  a contract written for this site. It is scanned live in the page.
-   type 'Audit'     a finished client audit. Add one only with the client's permission:
-     { id: 'A-001', type: 'Audit', name: 'Project name', date: '2027-01-20', intro: 'What was reviewed',
-       fingerprint: 'the code fingerprint shown after a scan', link: 'https://…the full report',
-       reading: [{ sev: 'high', title: '…', why: '…', fix: '…', state: 'Fixed' }] }
-*/
+/* Practice projects for the Apptochain tool. We wrote them with mistakes in them on purpose.
+   None was ever deployed, and none belongs to a client. */
 (function (root, make) {
   if (typeof module === 'object' && module.exports) module.exports = make();
   else root.ApptoReports = make();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  return [
-    {
-      id: 'P-001', type: 'Practice', name: 'Piggy Vault', date: '2026-12-18',
-      intro: 'A small savings contract. People deposit coins, wait until a date, then withdraw. We wrote it with mistakes left in on purpose.',
-      reading: [{ sev: 'high', title: 'Anyone can lock another saver’s money', line: 14, why: 'addTime lets the caller name any saver. A stranger can push someone’s date a hundred years ahead. The scanner did not flag it, because nothing about the code looks unusual. Only the rule is wrong.', fix: 'Use msg.sender in place of the "who" input, and set the longest wait allowed.', state: 'Open' }],
-      files: [{ name: 'PiggyVault.sol', text: `// SPDX-License-Identifier: MIT
+  const VAULT = `// SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
 contract PiggyVault {
@@ -46,7 +35,14 @@ contract PiggyVault {
     to.transfer(address(this).balance);
   }
 }
-` }]
+`;
+
+  return [
+    {
+      id: 'P-001', type: 'Practice', name: 'Piggy Vault', date: '2026-12-18',
+      intro: 'A small savings contract. People deposit coins, wait until a date, then withdraw. We wrote it with mistakes left in on purpose.',
+      reading: [{ sev: 'high', title: 'Anyone can lock another saver’s money', line: 14, why: 'addTime lets the caller name any saver. A stranger can push someone’s date a hundred years ahead. The scanner did not flag it, because nothing about the code looks unusual. Only the rule is wrong.', fix: 'Use msg.sender in place of the "who" input, and set the longest wait allowed.', state: 'Open' }],
+      files: [{ name: 'PiggyVault.sol', text: VAULT }]
     },
     {
       id: 'P-002', type: 'Practice', name: 'Taxed Token', date: '2026-12-18',
@@ -170,6 +166,70 @@ contract SteadyToken {
     balanceOf[from] -= value;
     balanceOf[to] += value;
     emit Transfer(from, to, value);
+  }
+}
+` }]
+    },
+    {
+      id: 'P-004', type: 'Practice', name: 'Piggy Vault app', date: '2026-12-18',
+      intro: 'A practice savings app that Apptochain wrote with mistakes in it on purpose: one contract, a web page and two server files. It was never deployed and has no users.',
+      reading: [],
+      files: [{ name: 'contracts/PiggyVault.sol', text: VAULT }, { name: 'index.html', text: `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Piggy Vault</title>
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6/dist/ethers.umd.min.js"><\/script>
+</head>
+<body>
+  <h1>Piggy Vault</h1>
+  <p id="hello"></p>
+  <button id="save">Save 0.1 BNB for 30 days</button>
+  <script src="app.js"><\/script>
+</body>
+</html>
+` }, { name: 'app.js', text: `const VAULT = '0x1111111111111111111111111111111111111111';
+const ABI = ['function deposit(uint256 waitDays) payable'];
+
+function greet() {
+  const name = new URLSearchParams(location.search).get('name') || 'saver';
+  document.getElementById('hello').innerHTML = 'Hello ' + name;
+}
+
+async function save() {
+  const provider = new ethers.BrowserProvider(window.ethereum);
+  const signer = await provider.getSigner();
+  const vault = new ethers.Contract(VAULT, ABI, signer);
+  await vault.deposit(30, { value: ethers.parseEther('0.1') });
+  localStorage.setItem('lastSave', String(Date.now()));
+}
+
+document.getElementById('save').onclick = save;
+greet();
+` }, { name: 'api/bonus.js', text: `const { kv } = require('@vercel/kv');
+
+// Gives each new saver one welcome bonus
+module.exports = async (req, res) => {
+  const address = String(req.body.address || '');
+  const claimed = await kv.get('bonus:' + address);
+  if (claimed) return res.status(409).json({ error: 'Already claimed' });
+  await kv.set('bonus:' + address, Date.now());
+  await kv.sadd('bonus:waiting', address);
+  return res.status(200).json({ ok: true });
+};
+` }, { name: 'api/waiting.js', text: `const { kv } = require('@vercel/kv');
+
+// The team opens this page to see who is waiting
+module.exports = async (req, res) => {
+  if (req.query.key !== process.env.ADMIN_KEY) return res.status(403).end();
+  return res.status(200).json(await kv.smembers('bonus:waiting'));
+};
+` }, { name: 'package.json', text: `{
+  "name": "piggy-vault",
+  "private": true,
+  "dependencies": {
+    "@vercel/kv": "latest",
+    "ethers": "6.13.4"
   }
 }
 ` }]

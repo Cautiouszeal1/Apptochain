@@ -1,0 +1,304 @@
+/* Apptochain audit documents, as PDF.
+   build(data) writes one of two reports: kind 'token' for a single token, kind 'full' for a whole project.
+   Every statement comes from a check that ran or from something the reviewer typed in. What did not run is said to have not run. */
+(function (root, make) {
+  if (typeof module === 'object' && module.exports) module.exports = make(require('./pdf.js'));
+  else root.ApptoReport = make(root.ApptoPDF);
+})(typeof self !== 'undefined' ? self : this, function (P) {
+  'use strict';
+  const SEV = ['critical', 'high', 'medium', 'low', 'info'], NAME = { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low', info: 'Note' };
+  const COLOR = { critical: '#ab0020', high: '#b53a06', medium: '#7d5800', low: '#1a5d9e', info: '#525964' };
+  const SITE = 'https://t.me/apptochain';
+  const many = (n, one, more) => n + ' ' + (n === 1 ? one : more || one + 's');
+  const words = n => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] || String(n);
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+  const join = a => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
+  const day = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const when = t => { const d = new Date(t); return day(t) + ', ' + String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0') + ' UTC'; };
+  const group = s => String(s).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const m = t => ({ t, m: true }), b = t => ({ t, b: true });
+
+  // One file: its own SHA-256. Several: the SHA-256 of the list "fingerprint  name", sorted by name.
+  async function fingerprint(files) {
+    if (files.length === 1) return sha(files[0].text);
+    const rows = await Promise.all(files.map(async f => [f.name, await sha(f.text)]));
+    return sha(rows.sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(r => r[1] + '  ' + r[0] + '\n').join(''));
+  }
+  async function sha(text) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)); return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+
+  /* What the product is made of: contracts worth describing, newest parts first */
+  function mainOf(contracts) {
+    const real = contracts.filter(c => c.traits), used = new Set(real.flatMap(c => c.bases)), tops = real.filter(c => !used.has(c.name));
+    return tops.filter(c => c.traits.token).pop() || tops.pop() || real.pop() || null;
+  }
+
+  const POWERS = [
+    ['mint', 'Create new tokens', 'More tokens make each existing one worth less.'], ['balances', 'Rewrite wallet balances', 'Holdings could be wiped out or invented.'],
+    ['fees', 'Change fees', 'High fees can make selling pointless.'], ['trading', 'Switch trading on or off', 'Closing trading traps holders.'],
+    ['blocklist', 'Block chosen wallets', 'A blocked holder may be unable to sell.'], ['limits', 'Change trading limits', 'Tiny limits have the same effect as closing trading.'],
+    ['pause', 'Pause the contract', 'Normal use stops until it is switched back on.'], ['withdraw', 'Take money the contract holds', 'Coins or tokens can be moved out.'],
+    ['upgrade', 'Replace the code', 'Every other answer in this report could change.'], ['anything', 'Make the contract call anything', 'The contract’s own funds and approvals can be used.'],
+    ['destroy', 'Destroy the contract', 'The code and the money it holds could go.'], ['ownership', 'Hand over or give up ownership', 'All owner powers move with it.']
+  ];
+
+  async function build(data) {
+    const full = data.kind === 'full', now = data.now || Date.now(), det = data.details || {}, res = data.result, files = data.files, live = data.live || null, chain = data.token || null, proof = data.proof || null, app = full ? data.app || null : null, deps = full ? data.deps || null : null;
+    const sol = files.filter(f => /\.sol$/i.test(f.name) || !/\.\w+$/.test(f.name)), main = mainOf(res.contracts), tr = main ? main.traits : null, isToken = !!(tr && tr.token) || !!(chain && chain.supply);
+    const manual = (det.findings || []).filter(f => f && f.title), reviewed = !!det.reviewer, name = det.project || data.name || 'Untitled project', symbol = (chain && chain.symbol) || det.symbol || '';
+    const lib = data.library, stateName = { fixed: 'Fixed', dismissed: 'Not a problem', accepted: 'Accepted' };
+    // One register for everything found, worst first
+    const scanned = res.findings.filter(f => full || !f.app).map(f => ({ sev: f.sev, title: lib[f.id].title, where: f.contract ? f.contract + (f.fn && f.fn !== f.contract ? ', ' + f.fn : '') : f.file, file: f.file, lines: f.lines, state: stateName[f.state] || 'Open', note: f.note, why: lib[f.id].why, fix: lib[f.id].fix, ref: lib[f.id].swc ? 'SWC-' + lib[f.id].swc : lib[f.id].cwe ? 'CWE-' + lib[f.id].cwe : '', cat: lib[f.id].cat, app: !!f.app, more: f.more || 0, by: 'Scanner' }));
+    const typed = manual.map(f => ({ sev: SEV.includes(f.sev) ? f.sev : 'medium', title: f.title, where: f.where || 'Not stated', file: '', lines: [], state: f.state || 'Open', note: '', why: f.why || '', fix: f.fix || '', ref: '', cat: 'Found by the reviewer', app: !!f.app, by: 'Reviewer' }));
+    const reg = [...typed, ...scanned].sort((x, y) => SEV.indexOf(x.sev) - SEV.indexOf(y.sev)); const count = { k: 0, a: 0 };
+    reg.forEach(f => { f.id = f.app ? 'APP-' + String(++count.a).padStart(2, '0') : (full ? 'CON-' : 'TOK-') + String(++count.k).padStart(2, '0'); });
+    const open = reg.filter(f => f.state === 'Open'), tally = s => { const all = reg.filter(f => f.sev === s); return [all.length, all.filter(f => f.state === 'Open').length, all.filter(f => f.state === 'Fixed').length, all.filter(f => f.state !== 'Open' && f.state !== 'Fixed').length]; };
+    const left = {}; SEV.forEach(s => { left[s] = open.filter(f => f.sev === s).length; });
+    const score = data.score(open.map((f, i) => ({ id: f.title, sev: f.sev, state: '', i })));
+    const hashes = {}; for (const f of files) hashes[f.name] = await sha(f.text);
+    data.fp = files.length ? await fingerprint(files) : '';
+    const stamp = new Date(now).toISOString().slice(0, 10).replace(/-/g, ''), tag = (symbol || name).normalize('NFD').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 10) || 'PROJECT', version = det.version || '1.0';
+    const ref = `APT-${tag}-${stamp}-${(data.fp || (live && live.codeHash) || '0000').slice(0, 4).toUpperCase()}`;
+    const title = full ? 'Security Audit Report' : 'Token Security Audit', mark = reviewed ? 'Reviewed report' : 'Automated report', network = chain ? chain.chain : det.network || '', address = chain ? chain.address : (proof && proof.address) || '';
+    const explorer = chain ? chain.explorer : '';
+
+    const d = new P.Doc({ title: name + ': ' + title, author: 'Apptochain', subject: 'Security report ' + ref, head: 'Apptochain  |  ' + name.slice(0, 44) + '  |  ' + title, mark, foot: ref + '  |  Version ' + version, date: now });
+
+    /* ---------- Cover ---------- */
+    d.page(true);
+    d.rect(0, 0, P.PW, P.PH, P.INK); d.rect(0, 0, P.PW, 452, P.GOLD);
+    d.rect(48, 52, 34, 34, P.INK); d.path([[57.6, 75.4], [65, 60.5], [72.4, 75.4]], P.GOLD, 2.8); d.path([[60.2, 70], [69.8, 70]], P.GOLD, 2.8);
+    d.text('Apptochain', 92, 76, { size: 20, bold: true });
+    d.text('Smart contract security', P.PW - 48, 76, { size: 11, right: true });
+    let y = 214; const big = name.length > 34 ? 30 : 42;
+    P.wrap([b(name + (symbol && !name.toUpperCase().includes(symbol.toUpperCase()) ? ' (' + symbol + ')' : ''))], 500, big).slice(0, 3).forEach(l => { d.drawLine(l, 48, y); y += big * 1.12; });
+    d.text(title, 48, y + 4, { size: 22 }); y += 34;
+    const supplied = [sol.length && 'smart contracts', app && app.facts.pages.length && 'website', app && app.facts.handlers.length && 'server code', app && app.facts.scripts.length && !app.facts.handlers.length && 'scripts'].filter(Boolean);
+    d.text(full ? cap(join(supplied)) || 'Project review' : [network, 'Fungible token'].filter(Boolean).join('  |  '), 48, y + 6, { size: 12 });
+    if (address) d.text(address, 48, 424, { size: 10.5, mono: true });
+    const W = '#ffffff', G = '#b9c0ca';
+    d.text(reviewed ? 'Reviewed by ' + det.reviewer.slice(0, 40) : 'Automated report', 48, 504, { size: 14, bold: true, color: P.GOLD });
+    d.text(reviewed ? 'The review is recorded by the reviewer named here.' : 'Not yet reviewed by a person.', 48, 522, { size: 10, color: G });
+    [['Date', day(now)], ['Reference', ref], ['Version', version], ['Prepared for', det.client || 'Not stated'], ['Contact', 't.me/apptochain']].forEach((r, i) => { d.text(r[0], 48, 560 + i * 24, { size: 9.5, color: G }); d.text(r[1].slice(0, 34), 126, 560 + i * 24, { size: 10.5, color: W }); });
+    d.text(files.length ? String(score) : 'No score', 346, 560, { size: files.length ? 66 : 34, bold: true, color: W }); d.text(files.length ? 'out of 100' : 'The source code is not published', 346, 582, { size: 10.5, color: G });
+    SEV.forEach((s, i) => { const Y = 612 + i * 20, top = Math.max(1, ...SEV.map(k => left[k])); d.text(NAME[s], 346, Y, { size: 10, color: W }); d.rect(402, Y - 8, 118, 8, '#2b3037'); if (left[s]) d.rect(402, Y - 8, 118 * left[s] / top, 8, { critical: '#ff7185', high: '#ff9c66', medium: '#f2c552', low: '#7fbcf5', info: '#a9b0bb' }[s]); d.text(String(left[s]), 547, Y, { size: 10, bold: true, color: W, right: true }); });
+    d.text('Open problems by harm', 346, 720, { size: 9, color: G });
+    d.text('This report describes the code named inside it on the date above. It is not a promise that the code is safe, and it is not investment advice.', 48, 800, { size: 8, color: G });
+
+    /* ---------- Document details ---------- */
+    d.page(); d.h1('Document details');
+    const loc = !files.length ? 'None. The source code is not published' : files.length === 1 ? files[0].name : many(files.length, 'file');
+    d.facts([['Project', name + (symbol ? ' / ' + symbol : '')], ['Prepared by', 'Apptochain'], ['Prepared for', det.client || 'Not stated'], ['Report reference', ref], ['Version and date', version + ', ' + day(now)],
+      network && ['Network', network], address && ['Contract address', [m(address)]], ['Code examined', loc + (data.repo ? ' from github.com/' + data.repo.repo : '')], data.repo && data.repo.commit && ['Project version (commit)', [m(data.repo.commit)]],
+      files.length && ['Code fingerprint (SHA-256)', [m(data.fp)]], ['Status', reviewed ? 'Reviewed report' : 'Automated report. A person has not recorded a review'],
+      ['Reviewer', reviewed ? det.reviewer + (det.reviewDate ? ', ' + day(det.reviewDate) : '') : 'None recorded'], ['Independence', det.independence || 'Not stated'], ['Changes in this version', det.changes || (version === '1.0' ? 'First version' : 'Not stated')]]);
+    d.para(reviewed ? 'The reviewer’s name, date and independence statement were entered by the person who prepared this report. Apptochain’s software can’t confirm them.' : 'This report was written by software from the checks listed inside it. Have a qualified person review it before relying on it for a launch, a listing or an investment.', { color: P.SOFT });
+
+    /* ---------- 1 Summary ---------- */
+    let n = 0; const H = (t, keep) => d.h1(++n + '. ' + t, { keep });
+    d.page(); H('Summary');
+    const worst = SEV.find(s => left[s]), serious = left.critical + left.high;
+    const outcome = !files.length ? 'The source code is not published, so the code itself could not be examined. Treat that as a warning sign.' : left.critical ? `${cap(words(left.critical))} critical ${left.critical === 1 ? 'problem is' : 'problems are'} open. Money or control could be lost while ${left.critical === 1 ? 'it remains' : 'they remain'}.` : left.high ? `No critical problem was found. ${cap(words(left.high))} high-risk ${left.high === 1 ? 'problem is' : 'problems are'} open and should be fixed first.` : left.medium ? `No critical or high-risk problem was found. ${cap(words(left.medium))} medium ${left.medium === 1 ? 'problem remains' : 'problems remain'} open.` : worst ? 'No critical, high or medium problem was found. Only smaller points remain.' : 'None of the problems we looked for were found.';
+    d.para([b('Outcome: '), outcome]);
+    const read = [sol.length && many(res.contracts.length, 'contract declaration') + ' in ' + many(sol.length, 'Solidity file'), app && app.facts.pages.length && many(app.facts.pages.length, 'web page'), app && app.facts.handlers.length && many(app.facts.handlers.length, 'server file'), app && app.facts.scripts.length && many(app.facts.scripts.length, 'other script')].filter(Boolean), total = res.lines + (app ? app.lines : 0);
+    if (files.length) d.para(`We examined ${join(read) || many(files.length, 'file')}. ${group(total)} ${total === 1 ? 'line of code was' : 'lines of code were'} read.`);
+    if (tr && isToken) {
+      const no = [!tr.mints.length && 'create tokens after launch', !tr.lists.length && 'block wallets', !tr.fees.length && 'take a transfer fee', !tr.gates.length && 'close trading', !tr.pausedCheck && 'pause transfers', !tr.upgrade && 'replace its code'].filter(Boolean), yes = [tr.mints.length && 'create tokens after launch', tr.lists.length && 'block wallets', tr.fees.length && 'take a transfer fee', tr.gates.length && 'control when trading is open', tr.pausedCheck && 'pause transfers', tr.upgrade && 'replace its code'].filter(Boolean);
+      d.para((yes.length ? `${main.name} has code to ${join(yes)}. ` : '') + (no.length ? `${yes.length ? 'We' : 'In ' + main.name + ', we'} found no way to ${no.length > 1 ? no.slice(0, -1).join(', ') + ' or ' + no[no.length - 1] : no[0]}.` : '') + (tr.owner ? '' : ' It has no owner role.'));
+    }
+    if (proof && proof.runtime) d.para(`${proof.by} compiled the published source and compared it with the blockchain. Its result for the running code is “${proof.runtime.replace(/_/g, ' ')}”.`);
+    if (live && live.tests) { const t = live.tests, ok = t.filter(x => x.result === 'Passed').length, bad = t.filter(x => x.result === 'Failed').length, ran = ok + bad; d.para(`${cap(words(ran))} read-only ${ran === 1 ? 'test was' : 'tests were'} run against the live contract. ${ok ? cap(words(ok)) : 'None'} passed and ${bad ? words(bad) : 'none'} failed.`); }
+    d.table([{ t: 'Harm', w: 28 }, { t: 'Found', w: 18 }, { t: 'Open', w: 18 }, { t: 'Fixed', w: 18 }, { t: 'Accepted or dismissed', w: 28 }], SEV.map(s => [{ chip: NAME[s], c: COLOR[s] }, ...tally(s).map(String)]));
+    d.bars(SEV.map(s => ({ t: NAME[s], n: left[s], c: COLOR[s] })));
+    if (serious) d.para([b('Act on these first: '), open.filter(f => f.sev === 'critical' || f.sev === 'high').slice(0, 6).map(f => f.title + ' (' + f.id + ')').join('; ') + '.']);
+
+    /* ---------- 2 About ---------- */
+    H('About Apptochain');
+    d.para('Apptochain reviews smart contracts and the websites and servers around them. Each report combines our own code scanner with, where recorded, reading and testing by a named reviewer. We never ask for a recovery phrase, a private key or access to a wallet.');
+    d.para([{ t: 'Contact: ' }, { t: SITE, u: SITE }]);
+
+    /* ---------- 3 Project ---------- */
+    H(full ? 'The project' : 'The token');
+    if (det.about) d.para(det.about);
+    if (chain && chain.isContract) {
+      d.para(`These facts were read from ${chain.chain}${chain.block ? ' at block ' + group(chain.block.number) + ' (' + when(chain.block.time) + ')' : ''}. They can change afterwards.`);
+      d.facts([['Name and symbol', (chain.name || 'Not returned') + (chain.symbol ? ' / ' + chain.symbol : '')], ['Total supply', chain.supply ? group(chain.supply) + (chain.symbol ? ' ' + chain.symbol : '') : 'Not returned'], ['Decimals', chain.decimals === null ? 'Not returned' : String(chain.decimals)],
+        ['Owner', chain.owner ? (chain.renounced ? 'Given up' : [m(chain.owner)]) : 'The contract does not show one'], ['Can the code be replaced?', chain.proxy ? (chain.proxy.kind === 'upgradeable' ? [{ t: 'Yes. It currently runs the code at ' }, m(chain.proxy.address)] : [{ t: 'It is a fixed copy of ' }, m(chain.proxy.address)]) : 'No standard upgrade slot is in use'],
+        ['Paused', chain.paused === null ? 'No pause setting was found' : chain.paused ? 'Yes' : 'No'], chain.market && ['Trading', chain.market.pairs ? `${many(chain.market.pairs, 'trading pair')} listed by DexScreener, with about $${group(Math.round(chain.market.liquidity))} of liquidity` : 'DexScreener lists no trading pair on this network']], { head: 'Fact', value: 'Read from the blockchain' });
+    } else if (!full) d.para(address ? 'Live facts such as supply, owner and liquidity were not read for this report. The sections below describe the source code.' : 'No contract address was given, so this report describes the source code only. It does not show what is deployed on a blockchain.');
+    if (full) {
+      const f = app && app.facts, rows = [['Smart contracts', sol.length ? `${many(sol.length, 'file')}, ${many(res.contracts.filter(c => c.kind === 'contract').length, 'contract')}` : 'None supplied']];
+      if (f) rows.push(['Web pages', f.pages.length ? many(f.pages.length, 'page') + ': ' + f.pages.slice(0, 14).join(', ') + (f.pages.length > 14 ? ' and more' : '') : 'None supplied'], ['Server code', f.handlers.length ? many(f.handlers.length, 'file') + ': ' + f.handlers.slice(0, 14).join(', ') + (f.handlers.length > 14 ? ' and more' : '') : 'None supplied'], ['Other scripts', f.scripts.length ? many(f.scripts.length, 'file') : 'None supplied'], ['Where data is kept', Object.keys(f.stores).join(', ') || 'No storage was recognised'], ['Uses a wallet', f.wallets.length ? 'Yes, in ' + f.wallets.slice(0, 8).join(', ') : 'Not recognised'], ['Packages', f.packages.length ? many(f.packages.length, 'package') + ' listed' : 'No package list supplied']);
+      d.facts(rows, { head: 'Part', value: 'What was supplied' });
+    }
+
+    /* ---------- 4 Scope ---------- */
+    H('What was examined');
+    if (!files.length) d.para('No source code was published where it could be read. This report rests on live facts and tests only.');
+    else d.para(`Each file is identified by its SHA-256 fingerprint. If one character changes, the fingerprint changes, and this report no longer describes that file.${files.length > 1 ? ' The combined fingerprint in the document details is the SHA-256 of this list, sorted by name.' : ''}`);
+    const shown = files.slice(0, 60);
+    if (files.length) d.table([{ t: 'File', w: 40 }, { t: 'Lines', w: 10 }, { t: 'SHA-256', w: 50 }], shown.map(f => [f.name, String(f.text.split('\n').length), [m(hashes[f.name])]]), { size: 8.2 });
+    if (files.length > shown.length) d.para(`${files.length - shown.length} more files were read. The combined fingerprint covers them all.`);
+    if (data.repo && data.repo.inventory) { const by = {}; data.repo.inventory.forEach(i => { by[i.state] = (by[i.state] || 0) + 1; }); d.para(`The GitHub project holds ${many(data.repo.count, 'file')}. ` + Object.entries(by).map(([k, v]) => `${k}: ${v}`).join('. ') + '.'); }
+    if (data.from) d.para(`The contract source came from ${data.from}${data.proxy ? '. The address is a proxy, so the code it points to was examined' : ''}.`);
+    if (proof && proof.runtime) d.facts([['Checked by', proof.by], ['Running code matches the source', proof.runtime.replace(/_/g, ' ')], ['Deployment code matches the source', (proof.creation || 'not stated').replace(/_/g, ' ')], ['Compiler', data.compiler || res.compiler || 'Not stated'], ['Optimiser', proof.optimizer], proof.transaction && ['Deployment transaction', [m(proof.transaction)]], proof.block && ['Deployment block', group(proof.block)], proof.deployer && ['Deployed by', [m(proof.deployer)]]], { head: 'Source check', value: 'Result' });
+    d.para([b('Not part of this work: '), (full ? 'live hosting and account settings, private keys, outside services, wallet apps, business plans and token economics' : 'the project’s website and servers, private keys, who holds the tokens, promised locks or allocations, and token economics') + '.']);
+
+    /* ---------- 5 Method ---------- */
+    H('How it was examined');
+    const checks = data.counts;
+    d.list([!files.length && [b('Code. '), 'The source code is not published, so no code checks could run.'], files.length && [b('Reading the code’s structure. '), `The scanner lists every contract and function, who may call it, what it changes and when money leaves.`], files.length && [b('Known problems. '), `It then looks for ${checks.contract} known contract problems${full ? ` and ${checks.app} known website and server problems` : ''}. The last sections list what was covered.`],
+      files.length && (address || full) && [b('Source check. '), proof && proof.runtime ? `${proof.by}, a public service, compared the source with the deployed code.` : 'The source was not compared with code on a blockchain.'], !full && [b('Live tests. '), live ? 'We asked a blockchain node what would happen for a set of calls at one fixed block. Nothing was sent or spent.' : 'No live tests were run for this report.'],
+      full && [b('Packages. '), deps ? `${many(deps.checked, 'exact package version')} were compared with OSV.dev, a public list of known problems.` : 'Package versions were not compared with a list of known problems.'], [b('Reading by a person. '), reviewed ? `${det.reviewer} recorded ${many(typed.length, 'finding')} and ${many((det.tests || []).length, 'test')}.` : 'None is recorded.']].filter(Boolean));
+    d.table([{ t: 'Harm', w: 18 }, { t: 'What it means', w: 82 }], [[{ chip: 'Critical', c: COLOR.critical }, 'Someone could take money or control now.'], [{ chip: 'High', c: COLOR.high }, 'Users could lose money if one condition is met, or if a trusted person acts badly.'], [{ chip: 'Medium', c: COLOR.medium }, 'Harm is limited, or depends on someone being tricked or something else going wrong.'], [{ chip: 'Low', c: COLOR.low }, 'A weak habit that could matter later.'], [{ chip: 'Note', c: COLOR.info }, 'Worth knowing. It does not affect the score.']]);
+    if (!files.length) d.para('This report gives no score, because there was no code to examine.');
+    else d.para('The score starts at 100. Each open problem lowers it according to its harm, and repeats count for less. An open critical problem keeps it at 39 or below, and an open high-risk problem at 69 or below.');
+
+    /* ---------- 6 Structure ---------- */
+    H(full ? 'How the parts fit together' : 'How the contract is built', 320);
+    if (full && app) {
+      const f = app.facts, rows = [[], [], []], links = [], ext = Object.keys(f.outsideScripts), hosts = Object.keys(f.hosts), server = f.handlers.length > 0, out = hosts.length && { id: 'out', t: 'Outside services', s: many(hosts.length, 'address', 'addresses'), c: P.SOFT };
+      if (ext.length) rows[0].push({ id: 'cdn', t: 'Outside scripts', s: ext[0].split('|')[0], c: COLOR.high }); if (f.pages.length || f.scripts.length) rows[0].push({ id: 'web', t: f.pages.length ? 'Web pages' : 'Scripts', s: f.pages.length ? many(f.pages.length, 'page') : many(f.scripts.length, 'file') }); if (f.stores['Browser storage']) rows[0].push({ id: 'browser', t: 'Browser storage', s: 'Data kept on the visitor’s device', c: P.SOFT });
+      if (f.wallets.length) rows[1].push({ id: 'wallet', t: 'Visitor’s wallet', s: 'Signs each payment' });
+      if (server) rows[1].push({ id: 'server', t: 'Server code', s: many(f.handlers.length, 'file') }); else if (out) rows[1].push(out); if (sol.length || f.wallets.length) rows[2].push({ id: 'chain', t: sol.length ? 'Smart contracts' : 'Blockchain', s: main ? main.name : 'Outside contracts', c: P.BLUE });
+      const stores = Object.keys(f.stores).filter(s => s !== 'Browser storage').slice(0, 2); stores.forEach((s, i) => rows[2].push({ id: 's' + i, t: s, s: 'Stored data', c: P.SOFT })); if (server && out) rows[2].push(out);
+      const has = id => rows.flat().some(x => x.id === id), link = (p, q) => { if (has(p) && has(q)) links.push([p, q]); };
+      link('cdn', 'web'); link('web', 'browser'); link('web', 'wallet'); link('web', 'server'); link('wallet', 'chain'); stores.forEach((s, i) => link('server', 's' + i)); link(server ? 'server' : 'web', 'out');
+      if (links.length) { d.para('This map was drawn from the code. Each line is a place where one part trusts another, so each is a place to check.'); d.diagram(rows.filter(r => r.length), links); }
+    }
+    const decl = res.contracts;
+    if (decl.length) {
+      const byName = new Map(decl.map(c => [c.name, c]));
+      if (main && main.bases.some(x => byName.has(x)) && !(full && app)) {
+        const levels = [[main]], seen = new Set([main.name]); for (let i = 0; i < 3 && levels[i].length; i++) { const next = []; levels[i].forEach(c => c.bases.forEach(x => { const k = byName.get(x); if (k && !seen.has(x)) { seen.add(x); next.push(k); } })); if (next.length) levels.push(next.slice(0, 4)); else break; }
+        // A part used at two levels belongs on the lower one
+        const links = []; levels.flat().forEach(c => c.bases.forEach(x => { if (levels.flat().some(k => k.name === x)) links.push([c.name, x]); }));
+        d.para(`${main.name} is the main contract. The lines show which parts it is built from.`); d.diagram(levels.map(l => l.map(c => ({ id: c.name, t: c.name, s: c.kind === 'interface' ? 'Interface' : many(c.functions.filter(x => x.body).length, 'function'), c: c === main ? P.GOLD : c.kind === 'interface' ? P.SOFT : P.BLUE }))), links);
+      }
+      d.table([{ t: 'Name', w: 26 }, { t: 'Type', w: 18 }, { t: 'Built from', w: 30 }, ...(sol.length > 1 ? [{ t: 'File', w: 24 }] : []), { t: 'Lines', w: 14 }], decl.slice(0, 70).map(c => [c.name, cap(c.kind), c.bases.join(', ') || '-', ...(sol.length > 1 ? [c.file.split(/[/:]/).pop()] : []), c.line + ' to ' + c.endLine]));
+      if (decl.length > 70) d.para(`${decl.length - 70} more declarations are not listed here.`);
+    } else if (!app) d.para(files.length ? 'No contract was supplied.' : 'The source code is not published, so its structure can’t be shown.');
+    if (full && app && Object.keys(app.facts.hosts).length) { d.h2('Outside services the code names'); const hs = Object.entries(app.facts.hosts); d.table([{ t: 'Address', w: 46 }, { t: 'Named in', w: 54 }], hs.slice(0, 16).map(([h, fs]) => [h, fs.slice(0, 5).join(', ') + (fs.length > 5 ? ' and more' : '')])); if (hs.length > 16) d.para([b('Also named: '), hs.slice(16, 70).map(h => h[0]).join(', ') + (hs.length > 70 ? ' and ' + (hs.length - 70) + ' more' : '') + '.']); }
+
+    /* ---------- 7 Token ---------- */
+    if (isToken && tr) {
+      H('What the token can do');
+      d.para(`These answers come from the source code of ${main.name}${tr.missing.length ? '. It also builds on ' + join(tr.missing.slice(0, 4)) + ', which ' + (tr.missing.length === 1 ? 'was' : 'were') + ' not included, so some answers are incomplete' : ''}.`);
+      const pw = k => main.powers.filter(p => p.k === k), fn = a => a.join(', '), part = tr.missing.length ? ' in the code we have' : '';
+      d.table([{ t: 'Question', w: 36 }, { t: 'Answer', w: 18 }, { t: 'Where this comes from', w: 46 }], [
+        ['Can tokens be created after launch?', tr.mints.length ? 'Yes' : 'No', tr.mints.length ? 'Function: ' + fn(tr.mints) + (pw('mint').some(p => p.cap) ? '. A limit was found' : pw('mint').length ? '. No limit was found' : '') : 'No function creates tokens' + part],
+        ['Where did the first supply go?', tr.initial === 'deployer' ? 'Deployer' : tr.initial ? 'Chosen wallets' : 'Not clear', tr.initial === 'deployer' ? 'All of it went to the wallet that deployed the contract' : tr.initial ? 'The wallets were given at deployment' : 'The constructor does not show it'],
+        ['Can tokens be destroyed?', tr.burns.length ? 'Yes' : 'No', tr.burns.length ? 'Function: ' + fn(tr.burns) : 'No function destroys tokens' + part],
+        ['Is there a fee on transfers?', tr.fees.length ? 'Yes' : 'No', tr.fees.length ? 'The transfer code uses: ' + fn(tr.fees.slice(0, 5)) : 'The transfer code does not use one'],
+        ['Can wallets be blocked?', tr.lists.length ? 'Yes' : 'No', tr.lists.length ? 'Transfers check: ' + fn(tr.lists) : 'Transfers check no list'],
+        ['Can trading be closed?', tr.gates.length ? 'Yes' : 'No', tr.gates.length ? 'Transfers check: ' + fn(tr.gates) : 'Transfers check no such switch'],
+        ['Can transfers be paused?', tr.pausedCheck ? 'Yes' : 'No', tr.pausedCheck ? 'Transfers check a pause setting' : 'Transfers check no pause setting'],
+        ['Are there size limits?', tr.limits.length || tr.waits.length ? 'Yes' : 'No', tr.limits.length || tr.waits.length ? 'Transfers check: ' + fn([...tr.limits, ...tr.waits]) : 'No limit per trade or wallet was found'],
+        ['Does a transfer call other contracts?', tr.hooks.length ? 'Yes' : 'No', tr.hooks.length ? 'It calls: ' + fn(tr.hooks.slice(0, 6)) : 'Transfers stay inside this contract'],
+        ['Can the code be replaced?', tr.upgrade || (chain && chain.proxy && chain.proxy.kind === 'upgradeable') ? 'Yes' : 'No', tr.upgrade ? 'It contains upgrade code' : chain && chain.proxy && chain.proxy.kind === 'upgradeable' ? 'The address is an upgradeable proxy' : 'No upgrade code was found'],
+        ['Is there an owner?', tr.owner ? 'Yes' : 'No', tr.owner ? 'See the section on owner powers' : 'No owner or admin role was found']]);
+    }
+
+    /* ---------- Findings ---------- */
+    H('Findings at a glance');
+    if (!reg.length && !files.length) d.para('There was no source code to examine, so there are no code findings.');
+    else if (!reg.length) d.para('Nothing was found, so there is nothing to list. Notes about normal behaviour are not added to fill space.');
+    else { d.para(`${cap(words(reg.length))} ${reg.length === 1 ? 'finding is' : 'findings are'} listed, worst first. Details follow.`); d.table([{ t: 'ID', w: 11 }, { t: 'Finding', w: 51 }, { t: 'Harm', w: 14 }, { t: 'Status', w: 13 }, { t: 'Found by', w: 12 }], reg.map(f => [f.id, f.title, { chip: NAME[f.sev], c: COLOR[f.sev] }, f.state, f.by])); }
+    const detail = list => list.forEach(f => {
+      d.h2([b(f.id + '  '), b(f.title)], { keep: 190 });
+      d.facts([['Harm and status', NAME[f.sev] + ', ' + f.state.toLowerCase()], ['Where', f.where + (f.file && f.where !== f.file ? ' (' + f.file + ')' : '')], f.lines.length && [f.lines.length > 1 ? 'Lines' : 'Line', f.lines.slice(0, 14).join(', ') + (f.lines.length > 14 ? ' and more' : '') + (f.more ? '. Also in ' + many(f.more, 'other file') : '')], ['Topic', f.cat + (f.ref ? ', ' + f.ref : '')], ['Found by', f.by === 'Scanner' ? 'Apptochain scanner' : 'The reviewer']], { after: 8, head: 'Detail', value: 'Recorded value' });
+      if (f.note) d.para([b('What we saw: '), f.note]);
+      const file = files.find(x => x.name === f.file), src = file ? file.text.split(/\r?\n/) : [];
+      if (file && f.lines.length) { const want = new Set(); f.lines.slice(0, 3).forEach(l => { for (let i = l - 2; i <= l + 2; i++) if (i > 0 && i <= src.length) want.add(i); }); let last = 0; const rows = []; [...want].sort((p, q) => p - q).forEach(i => { if (last && i > last + 1) rows.push({ n: '', t: '...' }); const t = src[i - 1]; rows.push({ n: i, t: t.length > 420 ? t.slice(0, 420) + ' ...' : t, hot: f.lines.includes(i) }); last = i; }); d.code(rows); }
+      if (f.why) d.para([b('What can go wrong: '), f.why]);
+      if (f.fix) d.para([b('How to fix it: '), f.fix]);
+      d.para([b('Before closing it: '), f.by === 'Scanner' ? 'run the scan again on the new code, and test the function that changed.' : 'the reviewer should check the new code.'], { after: 12 });
+    });
+    const con = reg.filter(f => !f.app), ap = reg.filter(f => f.app);
+    H(full ? 'Contract findings in detail' : 'Findings in detail', con.length ? 300 : 0);
+    if (con.length) detail(con); else d.para(sol.length ? `None of the ${checks.contract} contract problems we look for were found. This covers known patterns only.` : full ? 'No contracts were supplied.' : 'No source code was available.');
+    if (full) { H('Website and server findings in detail', ap.length ? 300 : 0); if (ap.length) detail(ap); else d.para(app && app.files.length ? `None of the ${checks.app} website and server problems we look for were found.` : 'No website or server code was supplied.'); }
+
+    /* ---------- Outside code ---------- */
+    if (full) {
+      H('Outside code and settings');
+      const f = app ? app.facts : { outsideScripts: {}, env: {}, packages: [] }, ext = Object.entries(f.outsideScripts);
+      if (ext.length) d.table([{ t: 'Outside script from', w: 40 }, { t: 'Integrity value', w: 22 }, { t: 'Used in', w: 38 }], ext.map(([k, v]) => [k.split('|')[0], k.endsWith('yes') ? 'Yes' : 'No', v.slice(0, 6).join(', ')])); else d.para('No page loads a script from another company.');
+      if (deps && deps.hits.length) { d.h2('Packages with publicly known problems'); d.table([{ t: 'Package', w: 30 }, { t: 'Version', w: 14 }, { t: 'Published problems', w: 56 }], deps.hits.slice(0, 40).map(h => [h.name, h.version, h.ids.slice(0, 4).map(i => i + (deps.detail[i] && deps.detail[i].summary ? ': ' + deps.detail[i].summary : '')).join('\n') + (h.ids.length > 4 ? '\nand ' + (h.ids.length - 4) + ' more' : '')])); }
+      else if (deps) d.para(`${many(deps.checked, 'exact package version')} were compared with OSV.dev. None had a published problem on ${day(now)}.`);
+      else d.para(f.packages.length ? 'The project lists packages, but their versions were not compared with a public list of known problems.' : 'The project has no package list, so package versions could not be checked.');
+      const env = Object.entries(f.env); if (env.length) { d.h2('Settings the server code reads'); d.para('Only the names are shown. Their values were not seen.'); d.table([{ t: 'Name', w: 46 }, { t: 'Read in', w: 54 }], env.slice(0, 40).map(([k, v]) => [[m(k)], v.slice(0, 5).join(', ')])); }
+    }
+
+    /* ---------- Owner powers ---------- */
+    if (decl.length) {
+      H('Owner and admin powers');
+      const real = decl.filter(c => c.kind === 'contract' && c.powers.length), all = real.flatMap(c => c.powers.map(p => ({ ...p, c: c.name })));
+      d.para(all.length ? 'These functions can be used only by an owner or admin. They may be intended, but holders should know about them. Whoever controls that wallet controls these powers.' : 'No function in this code is limited to an owner or admin.' + (tr && tr.missing.length ? ' Files that were not included may add some.' : ''));
+      d.table([{ t: 'Power', w: 30 }, { t: 'Found', w: 12 }, { t: 'Function', w: 28 }, { t: 'What it means', w: 38 }], POWERS.filter(([k]) => full || isToken || all.some(p => p.k === k)).map(([k, t, why]) => { const hit = all.filter(p => p.k === k); return [t, hit.length ? 'Yes' : 'No', hit.length ? [...new Set(hit.map(p => (real.length > 1 ? p.c + '.' : '') + p.fn))].slice(0, 6).join(', ') : '-', hit.length ? (hit.some(p => p.cap) && /mint|fees|limits/.test(k) ? 'A limit is set in the code.' : k === 'trading' && hit.every(p => p.cap) ? 'It can only be turned on.' : why) : '-']; }));
+    }
+
+    /* ---------- Wallets and exchanges ---------- */
+    if (isToken && tr) {
+      H('Use with wallets and exchanges');
+      const has = k => tr.has.includes(k), must = ['totalSupply', 'balanceOf', 'transfer', 'transferFrom', 'approve', 'allowance'], lacks = must.filter(k => !has(k));
+      d.para(tr.missing.length ? 'Part of the token comes from files that were not included, so the standard functions could not all be confirmed.' : lacks.length ? `The token lacks ${join(lacks)}. Wallets and exchanges expect ${lacks.length === 1 ? 'it' : 'them'}.` : 'The token has every function that the ERC-20 and BEP-20 standards require for balances, transfers and approvals.');
+      const odd = [tr.fees.length && 'Transfers can deliver less than the amount sent, so deposits must be counted by balance change.', tr.lists.length && 'A deposit or withdrawal wallet could be blocked by the owner.', tr.gates.length && 'Transfers can fail while trading is closed.', tr.pausedCheck && 'Transfers can fail while the token is paused.', (tr.limits.length || tr.waits.length) && 'Large or frequent transfers can fail because of the limits.', tr.hooks.length && 'Transfers call other contracts, so their cost and result can vary.', tr.upgrade && 'The rules can change after an upgrade.', tr.burns.length && 'Destroying tokens lowers the total supply, so read the current supply from the contract.'].filter(Boolean);
+      if (odd.length) d.list(odd.map(t => t));
+      if (!odd.some(t => !/Destroying/.test(t)) && !tr.missing.length) d.para('We found no fee, block list, trading switch, pause or size limit that would interfere with deposits and withdrawals.');
+      d.facts([['Optional getOwner function', has('getOwner') ? 'Present' : 'Not present'], ['Signed approvals (permit)', has('permit') ? 'Present' : 'Not present'], ['Approvals', 'When replacing one approval with another, set it to zero first']], { head: 'Integration point', value: 'Result' });
+      d.para('Each exchange makes its own decision and runs its own tests. This report does not mean that any exchange has approved the token.', { color: P.SOFT });
+    }
+
+    /* ---------- Tests ---------- */
+    H('Tests that were run');
+    const mine = det.tests || [];
+    if (live && live.tests) {
+      d.para(`These read-only tests asked ${live.chain} what would happen at block ${group(live.block.number)} (${when(live.block.time)}). Nothing was sent, signed or spent.`);
+      d.table([{ t: 'Test', w: 32 }, { t: 'Expected', w: 25 }, { t: 'Result', w: 13 }, { t: 'Detail', w: 34 }], live.tests.map(t => [t.name, t.expected, { t: t.result, b: true, c: t.result === 'Failed' ? COLOR.critical : t.result === 'Passed' ? '#12704a' : P.SOFT }, t.detail]).map(r => [r[0], r[1], [r[2]], r[3]]));
+    } else d.para(full && !address ? 'Live contract tests were not run, because no contract address was given.' : 'Live contract tests were not run for this report.');
+    if (mine.length) { d.h2('Tests recorded by the reviewer'); d.table([{ t: 'Test', w: 50 }, { t: 'Result', w: 15 }, { t: 'Note', w: 35 }], mine.map(t => [t.name, t.result, t.note || '-'])); }
+    d.para('The scanner’s own accuracy is tested separately. It is not a test of this project.', { color: P.SOFT });
+
+    /* ---------- Coverage ---------- */
+    H('What the checks covered');
+    d.para(files.length ? '“Nothing found” means the known patterns for that topic did not appear. It does not prove the topic is free of problems.' : 'No code checks ran, because there was no source code to read.');
+    const cov = {}; Object.values(lib).filter(x => (x.app ? full && app && app.files.length : sol.length)).forEach(x => { (cov[(x.app ? 'App: ' : 'Contracts: ') + x.cat] = cov[(x.app ? 'App: ' : 'Contracts: ') + x.cat] || []).push(x); });
+    if (Object.keys(cov).length) d.table([{ t: 'Topic', w: 38 }, { t: 'Checks run', w: 16 }, { t: 'Result', w: 46 }], Object.entries(cov).map(([k, v]) => { const ran = v.filter(x => x.id !== 'app-known-bug' || deps), hit = scanned.filter(f => v.some(x => x.title === f.title)); return [k, String(ran.length), hit.length ? many(hit.length, 'finding') + ': ' + hit.slice(0, 8).map(f => reg.find(g => g === f).id).join(', ') + (hit.length > 8 ? ' and more' : '') : 'Nothing found']; }));
+    d.h2('Not done in this work');
+    d.table([{ t: 'Activity', w: 44 }, { t: 'Why it matters', w: 56 }], [!reviewed && ['Reading by a qualified person', 'Software can’t judge whether the rules are fair or complete'], !(live && live.tests) && ['Tests against a live contract', 'Deployed behaviour can differ from what people expect'], !(proof && proof.runtime) && ['Comparing the source with deployed code', 'The code running on a blockchain may not be this code'], ['Running the code in a test network', 'Problems can appear only when steps are combined'], ['Random and mathematical testing', 'It can find rare cases that reading misses'], ['Selling the token on an exchange', 'A sale can fail for reasons outside this code'], ['Who holds the tokens and any locks', 'A few wallets may control most of the supply'], full && ['Testing the live website and its hosting', 'Settings on the server are not visible in the code'], ['Economic design', 'A contract can work as written and still lose money']].filter(Boolean));
+
+    /* ---------- Next ---------- */
+    H('What to do next');
+    const steps = [['Before launch, or before anyone uses it further', open.filter(f => f.sev === 'critical' || f.sev === 'high')], ['Soon after', open.filter(f => f.sev === 'medium')], ['When you next change the code', open.filter(f => f.sev === 'low')]].filter(s => s[1].length);
+    if (!files.length) d.para('Ask the project to publish its source code, then have it examined. Until then, be very careful.');
+    else if (steps.length) steps.forEach(([t, l]) => { d.h2(t); d.list(l.slice(0, 20).map(f => [b(f.id + ' '), f.title + '. ' + f.fix])); if (l.length > 20) d.para(`${l.length - 20} more are listed in the findings.`); }); else d.para('No open finding needs a change to the code.');
+    d.h2('Good practice for any project'); d.list(['Publish the contract address and this report’s code fingerprint together, so people can check they match.', tr && tr.owner ? 'Keep owner powers in a wallet that needs several people to approve.' : 'Keep large token balances in a wallet that needs several people to approve.', 'Have the code reviewed again after any change, however small.']);
+
+    /* ---------- Conclusion ---------- */
+    H('Conclusion');
+    d.para(`Apptochain completed ${reviewed ? 'this review' : 'an automated check'} of ${name} on ${day(now)}. ${outcome}`);
+    if (files.length) d.para(serious ? 'We recommend that the project is not launched, listed or promoted as audited until these are fixed and checked again.' : left.medium ? 'We recommend fixing the medium problems, or explaining publicly why they are accepted, and then checking the code again.' : reviewed ? 'We recommend no change to the code as a result of this work.' : 'The scanner suggests no urgent change. A person should still review the code before real money depends on it.');
+    H('Limits of this report');
+    d.para('This report covers only the files and addresses named in it, as they were on the date shown. A review lowers risk. It can’t prove that no problems exist. Later changes to the code, its settings, its owner or the services it depends on can make these results out of date.');
+    d.para('Nothing here is legal, tax or investment advice, a promise about price, or an approval by any exchange or authority.' + (det.independence && /connected/i.test(det.independence) ? ' The reviewer has stated a connection to the project, so this report should not be presented as independent.' : ''));
+
+    /* ---------- Appendices ---------- */
+    const own = sol.filter(f => !/(^|[/:])(@openzeppelin|openzeppelin[^/]*|solady|solmate|@chainlink|@uniswap)\//i.test(f.name)), order = (own.length ? own : sol).slice().sort((p, q) => (main && q.name === main.file) - (main && p.name === main.file)); let budget = full ? 1600 : 2400; const printed = [], skipped = [];
+    order.forEach(f => { const len = f.text.split('\n').length; if (len <= budget || !printed.length) { printed.push(f); budget -= len; } else skipped.push(f); });
+    if (printed.length) {
+      d.page(); d.h1('Appendix A. Contract source code'); d.para('The code exactly as it was examined. Lines with a finding are tinted. A + marks a long line that continues.' + (skipped.length || own.length < sol.length ? ` ${many(sol.length - printed.length, 'other contract file')} ${sol.length - printed.length === 1 ? 'is' : 'are'} identified by fingerprint only.` : ''));
+      printed.forEach(f => { d.h2(f.name, { keep: 60 }); d.para([{ t: 'SHA-256 ' }, m(hashes[f.name])], { size: 8.2, color: P.SOFT }); const hot = new Set(reg.filter(x => x.file === f.name && x.state === 'Open').flatMap(x => x.lines)); d.code(f.text.split(/\r?\n/).map((t, i) => ({ n: i + 1, t, hot: hot.has(i + 1) })), { size: 7.2 }); });
+    }
+    d.page(); d.h1((printed.length ? 'Appendix B' : 'Appendix A') + '. Technical record');
+    d.facts([['Report reference', ref], address && ['Contract', [m(address), ...(explorer ? [{ t: '\n' }, { t: explorer + '/token/' + address, u: explorer + '/token/' + address }] : [])]], address && chain && ['Public source record', [{ t: `https://sourcify.dev/server/v2/contract/${chain.chainId}/${address}`, u: `https://sourcify.dev/server/v2/contract/${chain.chainId}/${address}` }]], ['Compiler', data.compiler || res.compiler || 'Not stated'],
+      live && live.codeHash && ['Running code (SHA-256)', [m(live.codeHash)]], live && live.codeSize && ['Running code size', group(live.codeSize) + ' bytes'], live && ['Block used for tests', group(live.block.number) + (live.block.hash ? '\n' + live.block.hash : '')], live && live.holder && ['Wallet used to test a transfer', [{ t: cap(live.holder.kind) + ', ' }, m(live.holder.address)]],
+      files.length && ['Code fingerprint', [m(data.fp)]], ['Scanner', `Apptochain, ${checks.contract} contract checks${full ? ' and ' + checks.app + ' app checks' : ''}`], ['Integrity', 'This PDF carries no digital signature. Compare the code fingerprints to confirm what was examined.']], { head: 'Item', value: 'Value' });
+    const fns = decl.filter(c => c.kind === 'contract' || c.kind === 'abstract contract').flatMap(c => c.functions.filter(f => f.body && f.who !== 'Inside only').map(f => [(decl.filter(x => x.kind === 'contract').length > 1 || c !== main ? c.name + '.' : '') + f.name, f.who, f.changes ? 'Yes' : 'No', f.pays ? 'Yes' : 'No', f.line + (f.endLine > f.line ? ' to ' + f.endLine : '')]));
+    if (fns.length) { d.h2('Functions and who can call them'); d.table([{ t: 'Function', w: 36 }, { t: 'Who can call it', w: 24 }, { t: 'Changes data', w: 14 }, { t: 'Sends money', w: 14 }, { t: 'Lines', w: 14 }], fns.slice(0, 160)); if (fns.length > 160) d.para(`${fns.length - 160} more functions are not listed here.`); }
+
+    d.contents(2);
+    const bytes = await d.build(), safe = (full ? name : name.replace(/\s*token$/i, '') || name).normalize('NFD').replace(/[^\w .-]+/g, '').trim() || 'Project';
+    return { bytes, ref, pages: d.pages.length, score: files.length ? score : null, open: left, filename: `${safe.replace(/ +/g, '-')}-${full ? 'Security' : 'Token'}-Audit-${new Date(now).toISOString().slice(0, 10)}.pdf` };
+  }
+  return { build, mainOf, fingerprint };
+});

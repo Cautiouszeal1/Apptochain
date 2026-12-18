@@ -1,77 +1,89 @@
 # Apptochain
 
-A smart contract audit platform: an automatic Solidity scanner, live token checks, a saved workspace, reports, a problem library and audit requests.
+This project holds two things:
 
-## What it does
+- **The public website.** About us, what an audit covers, published audits and Telegram contact. Visitors see no scanner.
+- **The team area at `/team`.** A private tool, behind a password, that scans code, checks live tokens and makes audit reports as PDFs.
 
-- **Scanner.** Paste code, upload `.sol` files or enter a contract address. It looks for 57 known problems, gives a score, lists what the owner can do and shows who can call each function. Pasted and uploaded code stays in the visitor's browser.
-- **Token check.** Reads a token on BNB Chain, Ethereum or Base: owner, upgradeability, powers found in the code, and liquidity.
-- **Workspace.** Saved scans and notes on what is fixed, kept in the visitor's browser.
-- **Reports.** Practice reports now, client audits when you add them, and a fingerprint check for any contract.
-- **Library.** Every check explained, with risky and safer code.
-- **Requests.** Visitors ask for an audit and attach their scan.
-
-## Put it online with Vercel
+## Put it online
 
 1. In Vercel, add a new project and import this repository.
 2. Choose "Other" as the framework. Leave the build command and output folder empty.
-3. Deploy.
+3. Add the setting `TEAM_PASSWORD` under Environment Variables. Use at least 10 characters.
+4. Deploy.
 
-The scanner, token check, workspace, reports and library work straight away.
+Your website is at the address Vercel gives you. The team area is at the same address with `/team` at the end. Nothing on the website links to it.
+
+If you change a setting later, redeploy. A new password signs everyone out.
+
+## Make an audit report
+
+1. Open `/team` and sign in.
+2. Paste code, choose files, enter a public GitHub project, or enter a contract address.
+3. Read the results. Mark what is fixed and what is not a problem.
+4. Open **Your review**. Add the client, your name, and any problems and tests of your own.
+5. Press **Token audit (PDF)** or **Full audit (PDF)**.
+
+A report without a reviewer says "Automated report. Not yet reviewed by a person" on its cover. Enter a reviewer only when that person has really read the code. Record only tests that you really ran.
+
+## Publish an audit
+
+Publish only with the client's permission. There are two ways.
+
+**On GitHub.** Open the `audits` folder, choose Add file, then Upload files, and upload the PDF. It appears on the website after Vercel finishes updating. Name it like `Project-Name-2026-12-18.pdf`, because the name and date are taken from the file name.
+
+**From the team area.** This also adds a summary, the network and the contract address. Add two settings in Vercel first:
+
+| Name | Value |
+| --- | --- |
+| `GITHUB_REPO` | `Cautiouszeal1/Apptochain` |
+| `GITHUB_TOKEN` | A GitHub key that can change this project only |
+
+To make the key, open GitHub, then Settings, Developer settings, Personal access tokens, Fine-grained tokens. Choose "Only select repositories", pick this project, and set Contents to "Read and write". Paste the key into Vercel and nowhere else.
+
+## Change the Telegram link
+
+Edit the line `const TELEGRAM = 'apptochain';` at the top of `js/site.js`. If it names a channel, turn on direct messages in the channel's settings, or visitors can't write to you.
 
 ## Optional settings
 
-Add these in Vercel under Project, Settings, Environment Variables, then redeploy.
-
-### Receive audit requests on Telegram
-
-| Name | Value |
+| Name | What it does |
 | --- | --- |
-| `TELEGRAM_BOT_TOKEN` | The token you get from @BotFather when you create a bot |
-| `TELEGRAM_CHAT_ID` | The chat where requests should arrive |
+| `ETHERSCAN_API_KEY` | Tries Etherscan when Sourcify has no source code for a contract |
+| `ANTHROPIC_API_KEY` and `AI_REVIEW` = `on` | Adds an "AI second look" button for contracts. Each use is charged to your key |
+| `AI_PER_HOUR`, `AI_PER_DAY` | Limits for the AI button. The defaults are 5 for each person and 100 in total |
+| `AI_MODEL` | The default is `claude-sonnet-5-5` |
 
-To find the chat ID, send your new bot any message, then open `https://api.telegram.org/bot<your token>/getUpdates` and copy the number after `"chat":{"id":`.
+Limits are kept in memory, so treat them as approximate. Set a spending limit on the AI key as well.
 
-Until these are set, visitors get a ready-made message to copy and send on Telegram themselves.
+Never put a password or key in the code.
 
-### AI second look
+## What the tool uses
 
-| Name | Value |
+| Service | Used for |
 | --- | --- |
-| `ANTHROPIC_API_KEY` | Your own key. Every review is charged to it |
-| `AI_REVIEW` | `on` |
-| `AI_PER_HOUR` | Optional. Reviews allowed for each visitor per hour. Default 5 |
-| `AI_PER_DAY` | Optional. Reviews allowed in total per day. Default 100 |
-| `AI_MODEL` | Optional. Default `claude-sonnet-5-5` |
+| Public blockchain nodes | Token facts and read-only tests. Nothing is sent or signed |
+| Sourcify | Published source code, and whether it matches the blockchain |
+| DexScreener | Trading pairs and liquidity |
+| GitHub | Downloading a public project to scan |
+| OSV.dev | Known problems in exact package versions |
 
-The limits are kept in memory, so treat them as approximate. Set a spending limit on the key as well.
-
-### More contract source code
-
-`ETHERSCAN_API_KEY` is optional. When Sourcify has no source code for a contract, Etherscan is tried next.
-
-Never put a key or token in the code. This repository is public.
-
-## Add a client report
-
-Edit `js/reports.js`. The comment at the top shows the format. Publish a client's report only with their permission.
+Code that you paste or upload stays in your browser, unless you press the AI button.
 
 ## Files
 
-- `index.html`, `styles.css`: the pages and their look
-- `js/engine.js`: the scanner
-- `js/library.js`: the 57 checks, with examples
-- `js/reports.js`: the report list
-- `js/app.js`: the screens
-- `api/`: the server functions Vercel runs
-- `vercel.json`: security headers
+- `index.html`, `styles.css`, `js/site.js`, `img/`: the public website
+- `audits/`: published audits. `list.json` holds their details
+- `samples/`: the two sample reports. Run `node tests/make-samples.js` to make them again
+- `api/`: the server functions. `api/_tool/` is the team tool
+- `vercel.json`: addresses and security settings
 - `tests/`: run `node tests/engine.test.js` and `node tests/api.test.js`
 
-`Whitepaper.pdf` and `Apptochain Whitepaper.pdf` describe the earlier Apptochain token management platform.
+`Whitepaper.pdf` and `Apptochain Whitepaper.pdf` describe the earlier Apptochain token platform. The website doesn't link to them.
 
 ## Limits
 
-A scan finds known patterns. It is not an audit, it can't prove that a contract is safe, and it is not investment advice.
+The scanner finds known patterns. It can't judge whether a project's rules are fair, and it can't prove that code is safe. A person must read the code before a report is presented as reviewed.
 
 ## Community
 
