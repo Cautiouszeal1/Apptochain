@@ -39,10 +39,10 @@ module.exports = async (req, res) => {
     if (raw.length > 3.1e6) return res.status(413).json({ error: 'too_large' });
     if (raw.subarray(0, 5).toString('latin1') !== '%PDF-') return res.status(400).json({ error: 'not_pdf' });
     const kind = text(b.kind, 60) || 'Security audit', slug = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50), short = /^token/i.test(kind) ? name.replace(/\s*token$/i, '') : name, file = `${slug(short) || slug(name) || 'Audit'}-${slug(kind) || 'audit'}-${date}.pdf`;
-    const there = await gh('GET', 'audits/' + file), n = v => (Number.isInteger(v) && v >= 0 && v < 1000 ? v : 0), c = b.counts && typeof b.counts === 'object' ? b.counts : null;
+    const there = await gh('GET', 'audits/' + file);
     const put = await gh('PUT', 'audits/' + file, { message: 'Publish audit: ' + name, content: pdf, ...(there.ok && there.body ? { sha: there.body.sha } : {}) });
     if (!put.ok) throw new Error('upload ' + put.status);
-    const entry = { file, name, kind, date, summary: text(b.summary, 400), network: text(b.network, 40), address: /^0x[0-9a-fA-F]{40}$/.test(b.address) ? b.address : '', reviewer: text(b.reviewer, 80), ...(c ? { counts: { critical: n(c.critical), high: n(c.high), medium: n(c.medium), low: n(c.low) } } : {}) };
+    const entry = { file, name, kind, date, network: text(b.network, 40), address: /^0x[0-9a-fA-F]{40}$/.test(b.address) ? b.address : '' };
     await saveList(items => [entry, ...items.filter(x => x.file !== file)], 'Update the audit list');
     return res.status(200).json({ done: true, file });
   } catch (e) { console.error('publish:', e.message); return res.status(502).json({ error: /40[13]/.test(e.message) ? 'no_access' : 'not_saved' }); }

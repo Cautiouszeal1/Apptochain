@@ -3,13 +3,6 @@
     "file": "Krutez-Security-audit-2026-12-18.pdf",
     "name": "Krutez",
     "kind": "Security audit",
-    "date": "2026-12-18",
-    "summary": "The krutez.com website and its server code. No critical or high-risk problem was found. Read and tested by AI, not yet by a person. Not independent: Krutez and Apptochain share a GitHub account.",
-    "counts": {
-      "critical": 0,
-      "high": 0,
-      "medium": 2,
-      "low": 6
-    }
+    "date": "2026-12-18"
   }
 ]

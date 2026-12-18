@@ -24,19 +24,19 @@ If you change a setting later, redeploy. A new password signs everyone out.
 4. Open **Your review**. Add the client, your name, and any problems and tests of your own.
 5. Press **Token audit (PDF)** or **Full audit (PDF)**.
 
-A report without a reviewer says "Automated report. Not yet reviewed by a person" on its cover. Enter a reviewer only when that person has really read the code. Record only tests that you really ran.
+A report without a reviewer says "Checked by the Apptochain scanner" on its cover. Enter a reviewer only when that person has really read the code. Record only tests that you really ran.
 
 ## Publish an audit
 
-Publish only with the client's permission. There are two ways.
+Publish only with the client's permission. The website shows the project's name, the type of audit, the date, the network and the contract address. The results stay inside the PDF. There are two ways.
 
 **On GitHub.** Open the `audits` folder, choose Add file, then Upload files, and upload the PDF. It appears on the website after Vercel finishes updating. Name it like `Project-Name-2026-12-18.pdf`, because the name and date are taken from the file name.
 
-**From the team area.** This also adds a summary, the network and the contract address. Add two settings in Vercel first:
+**From the team area.** This also adds the network and the contract address. Add two settings in Vercel first:
 
 | Name | Value |
 | --- | --- |
-| `GITHUB_REPO` | `Cautiouszeal1/Apptochain` |
+| `GITHUB_REPO` | your GitHub name, a slash, then `Apptochain` |
 | `GITHUB_TOKEN` | A GitHub key that can change this project only |
 
 To make the key, open GitHub, then Settings, Developer settings, Personal access tokens, Fine-grained tokens. Choose "Only select repositories", pick this project, and set Contents to "Read and write". Paste the key into Vercel and nowhere else.

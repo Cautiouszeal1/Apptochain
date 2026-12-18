@@ -17,15 +17,10 @@ const TELEGRAM = 'apptochain';
     const c = el('a', 'cover'); c.href = a.link; c.target = '_blank'; c.rel = 'noopener'; c.tabIndex = -1; c.setAttribute('aria-hidden', 'true');
     c.innerHTML = LOGO; c.append(el('b', '', a.name), el('span', '', a.kind || 'Audit')); return c;
   }
+  // A card only says which audit it is. The results stay inside the PDF.
   function item(a) {
     const li = el('li'), box = el('div'); li.append(cover(a), box);
     box.append(el('h3', '', a.name), el('p', 'soft', [a.kind, a.network, a.date && day(a.date)].filter(Boolean).join(', ')));
-    if (a.summary) box.append(el('p', '', a.summary));
-    if (a.open) {
-      const p = el('p', 'left'), list = ['critical', 'high', 'medium', 'low'].filter(k => a.open[k]);
-      p.append(el('span', 'soft', 'Open problems:')); if (list.length) list.forEach(k => p.append(el('b', k, a.open[k] + ' ' + k))); else p.append(el('b', '', 'none')); box.append(p);
-    }
-    if (a.reviewer) box.append(el('p', 'soft', 'Reviewed by ' + a.reviewer));
     if (a.address) box.append(el('p', 'mono soft', a.address));
     const b = el('a', 'btn', 'Open the PDF'); b.href = a.link; b.target = '_blank'; b.rel = 'noopener'; b.setAttribute('aria-label', 'Open the audit of ' + a.name + ' (PDF)'); box.append(b);
     return li;

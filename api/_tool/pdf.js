@@ -116,13 +116,13 @@
   D.facts = function (rows, o) { return this.table([{ t: (o && o.head) || 'Item', w: 30 }, { t: (o && o.value) || 'Recorded value', w: 70 }], rows.filter(r => r && r[1] !== undefined && r[1] !== null && r[1] !== ''), o); };
   D.bars = function (items) { this.room(items.length * 19 + 8); const top = Math.max(1, ...items.map(i => i.n)); items.forEach(i => { this.text(i.t, this.x, this.y + 10, { size: 9.2 }); this.rect(this.x + 92, this.y + 1.5, 300, 10, PANEL); if (i.n) this.rect(this.x + 92, this.y + 1.5, 300 * i.n / top, 10, i.c); this.text(String(i.n), this.x + 402, this.y + 10, { size: 9.2, bold: true }); this.y += 19; }); this.y += 8; return this; };
 
-  /* Code with line numbers. rows: [{ n, t, hot }] */
+  /* Code with line numbers. rows: [{ n, t, hot, good }]. hot marks a faulty line in red, good a repaired one in green */
   D.code = function (rows, o) {
     o = o || {}; const size = o.size || 7.6, lead = size * 1.42, gut = 34, max = Math.floor((this.w - gut - 8) / (.6 * size));
     this.room(Math.min(rows.length, 4) * lead + 10); this.y += 3;
     rows.forEach(r => {
       const b = enc(r.t, true), parts = []; for (let i = 0; i < Math.max(1, b.length); i += max) parts.push(b.slice(i, i + max));
-      parts.forEach((p, i) => { if (this.y + lead > END) this.page(); this.rect(this.x, this.y, this.w, lead + .3, r.hot ? '#fbdfe3' : PANEL); if (r.hot) this.rect(this.x, this.y, 2.5, lead + .3, '#ab0020'); if (!i && r.n) this.text(String(r.n), this.x + gut - 8, this.y + size + .7, { size, mono: true, color: SOFT, right: true }); if (i) this.text('+', this.x + gut - 8, this.y + size + .7, { size, mono: true, color: SOFT, right: true }); this.text(p, this.x + gut, this.y + size + .7, { size, mono: true, raw: true }); this.y += lead; });
+      parts.forEach((p, i) => { if (this.y + lead > END) this.page(); this.rect(this.x, this.y, this.w, lead + .3, r.hot ? (r.good ? '#dcf1e6' : '#fbdfe3') : PANEL); if (r.hot) this.rect(this.x, this.y, 2.5, lead + .3, r.good ? '#12704a' : '#ab0020'); if (!i && r.n) this.text(String(r.n), this.x + gut - 8, this.y + size + .7, { size, mono: true, color: SOFT, right: true }); if (i) this.text('+', this.x + gut - 8, this.y + size + .7, { size, mono: true, color: SOFT, right: true }); this.text(p, this.x + gut, this.y + size + .7, { size, mono: true, raw: true }); this.y += lead; });
     });
     this.y += o.after === undefined ? 10 : o.after; return this;
   };

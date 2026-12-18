@@ -43,7 +43,7 @@
 
 <div class="view" id="website" hidden><section class="tight"><div class="in">
   <h1>Published audits</h1>
-  <p class="lead">Finished audits you add here appear on the public website.</p>
+  <p class="lead">Finished audits you add here appear on the public website. Visitors see these details and can open the PDF. The results are shown only inside the PDF.</p>
   <p class="note" id="site-how"></p>
   <form id="publish-form" class="sheet" novalidate>
     <div class="full"><span class="label">Audit PDF</span><div class="acts" style="margin-top:0"><label class="btn line file">Choose a PDF<input type="file" id="p-file" accept="application/pdf,.pdf"></label><button class="btn line" type="button" id="p-last" hidden>Use the report I just made</button></div><p class="note" id="p-picked">No file chosen</p></div>
@@ -52,7 +52,6 @@
     <div><label for="p-date">Date</label><input id="p-date" type="date"></div>
     <div><label for="p-network">Network</label><input id="p-network" maxlength="40" placeholder="Optional"></div>
     <div class="full"><label for="p-address">Contract address</label><input id="p-address" maxlength="42" placeholder="Optional" autocapitalize="off" spellcheck="false"></div>
-    <div class="full"><label for="p-summary">Short summary</label><textarea id="p-summary" rows="3" maxlength="400" placeholder="What was audited, and what was the outcome?"></textarea></div>
     <div class="full tick"><input type="checkbox" id="p-ok"><label for="p-ok">A person has reviewed this audit, and the client agrees to publish it</label></div>
     <div class="full"><p class="error" id="p-error" role="alert" hidden></p><button class="btn gold" id="p-go">Publish to the website</button></div>
   </form>

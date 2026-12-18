@@ -1,6 +1,6 @@
 /* Apptochain website. It follows our report cover: a gold field, an ink field and white paper. */
-:root{--gold:#f3ba2f;--ink:#14161a;--on-gold:#1a1405;--bg:#fff;--fg:#14161a;--soft:#525964;--line:#cfd3d9;--panel:#f3f4f6;--critical:#ab0020;--high:#b53a06;--medium:#7d5800;--low:#1a5d9e}
-@supports (color:light-dark(#000,#fff)){:root{color-scheme:light dark;--bg:light-dark(#fff,#101215);--fg:light-dark(#14161a,#eceef1);--soft:light-dark(#525964,#a9b0bb);--line:light-dark(#cfd3d9,#3a4049);--panel:light-dark(#f3f4f6,#191c21);--critical:light-dark(#ab0020,#ff7185);--high:light-dark(#b53a06,#ff9c66);--medium:light-dark(#7d5800,#f2c552);--low:light-dark(#1a5d9e,#7fbcf5)}}
+:root{--gold:#f3ba2f;--ink:#14161a;--on-gold:#1a1405;--bg:#fff;--fg:#14161a;--soft:#525964;--line:#cfd3d9;--panel:#f3f4f6;--focus:#1a5d9e}
+@supports (color:light-dark(#000,#fff)){:root{color-scheme:light dark;--bg:light-dark(#fff,#101215);--fg:light-dark(#14161a,#eceef1);--soft:light-dark(#525964,#a9b0bb);--line:light-dark(#cfd3d9,#3a4049);--panel:light-dark(#f3f4f6,#191c21);--focus:light-dark(#1a5d9e,#7fbcf5)}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html{scroll-padding-top:66px;-webkit-text-size-adjust:100%;scroll-behavior:smooth}
@@ -13,7 +13,7 @@ p,ul,ol,dl,dd{margin:0;padding:0}p{max-width:62ch}a{color:inherit;text-underline
 .btn:hover{text-decoration:underline}.btn svg{flex:none;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .btn.line{background:none;border-color:currentColor;color:inherit}.btn.gold{background:var(--gold);border-color:var(--gold);color:var(--on-gold)}
 .acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}.note{margin-top:22px;font-size:16px;color:var(--soft)}
-:focus-visible{outline:3px solid var(--low);outline-offset:3px;border-radius:4px}:is(.bar,.hero,.gold) :focus-visible{outline-color:var(--ink)}:is(.ink,footer,.card) :focus-visible{outline-color:#fff}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:4px}:is(.bar,.hero,.gold) :focus-visible{outline-color:var(--ink)}:is(.ink,footer,.card) :focus-visible{outline-color:#fff}
 .skip{position:absolute;left:12px;top:-60px;z-index:30;padding:12px 16px;background:var(--ink);color:#fff}.skip:focus{top:8px}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
@@ -43,7 +43,6 @@ input{width:min(340px,100%);min-height:48px;padding:10px 13px;border:1.5px solid
 #list{margin-top:32px}.shelf{list-style:none;margin:0;padding:0;overflow-wrap:anywhere;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,370px),1fr));gap:36px clamp(24px,4vw,56px)}
 .shelf li{display:grid;grid-template-columns:118px minmax(0,1fr);gap:20px;align-items:start}.shelf h3{font-size:21px;line-height:1.2}.shelf p{margin-top:5px;font-size:16px}.shelf .soft{color:var(--soft)}.shelf .mono{font:13.5px/1.5 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}.shelf .btn{min-height:44px;margin-top:13px;padding:6px 16px;background:none;border-color:currentColor;color:inherit}
 .cover{display:flex;flex-direction:column;aspect-ratio:210/297;padding:10px;border-radius:4px;background:linear-gradient(var(--gold) 54%,var(--ink) 54%);color:var(--on-gold);box-shadow:0 1px 3px #0005,0 10px 24px #0003;text-decoration:none;overflow:hidden}.cover svg{width:17px;height:17px;flex:none}.cover b{margin-top:13px;font-size:15px;line-height:1.1;letter-spacing:-.01em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.cover span{margin-top:auto;font-size:13px;line-height:1.25;color:#fff}
-.left{display:flex;flex-wrap:wrap;gap:3px 14px}.left b{color:var(--c)}.critical{--c:var(--critical)}.high{--c:var(--high)}.medium{--c:var(--medium)}.low{--c:var(--low)}
 .claim{margin-top:44px;padding-top:26px;border-top:1px solid var(--line)}.claim h3,.none h3{font-size:22px;line-height:1.2}.claim p{margin-top:8px;color:var(--soft)}
 .bare .in{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:32px clamp(32px,6vw,88px);align-items:center}.bare .head{grid-column:1/-1}.bare :is(#list,.claim){margin:0;padding:0;border:0}
 .none{display:grid;grid-template-columns:118px minmax(0,1fr);gap:22px;align-items:center}.none .cover{background:none;border:2px dashed var(--soft);box-shadow:none;color:var(--soft)}.none p{margin-top:8px;color:var(--soft)}

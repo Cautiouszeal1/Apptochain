@@ -212,7 +212,7 @@
       <dl class="meta"><div><dt>Project</dt><dd>${esc(c.details.project || c.name)}</dd></div>${c.where ? `<div><dt>From</dt><dd>${esc(c.where)}</dd></div>` : ''}<div><dt>Files</dt><dd>${c.files.length}</dd></div><div><dt>Lines of code</dt><dd>${(r.lines + r.app.lines).toLocaleString('en-US')}</dd></div>${r.compiler ? `<div><dt>Compiler</dt><dd>${esc(r.compiler)}</dd></div>` : ''}<div><dt>Fingerprint</dt><dd class="mono" data-fp>${c.fp ? c.fp.slice(0, 16) : 'Working…'}</dd></div></dl>
       ${missing ? `<p class="note">This file imports ${plural(r.imports.length, 'other file')} we can’t see. Add them too for a fuller result.</p>` : ''}${c.waiting ? '<p class="note">Reading live facts and running the safe tests…</p>' : ''}
       <div class="acts">${isToken(c) ? '<button class="btn gold" type="button" data-pdf="token">Token audit (PDF)</button>' : ''}<button class="btn ${isToken(c) ? 'line' : 'gold'}" type="button" data-pdf="full">Full audit (PDF)</button><button class="btn line" type="button" data-do="save">${c.savedId ? 'Update saved scan' : 'Save'}</button>${features.ai ? `<button class="btn line" type="button" data-do="ai"${c.ai && c.ai.busy ? ' disabled' : ''}>AI second look</button>` : ''}</div>
-      <p class="note" id="result-say" role="status">${c.details.reviewer ? 'The PDF will say it was reviewed by ' + esc(c.details.reviewer) + '.' : 'The PDF will say “Automated report” until you add a reviewer under Your review.'}</p>
+      <p class="note" id="result-say" role="status">${c.details.reviewer ? 'The PDF will say it was reviewed by ' + esc(c.details.reviewer) + '.' : 'The PDF will say “Checked by the Apptochain scanner” until you add a reviewer under Your review.'}</p>
       <div class="tablist" role="tablist" aria-label="Results">${tabs.map(t => `<button type="button" role="tab" data-tab="${t[0]}" aria-selected="${c.tab === t[0]}">${t[1]}</button>`).join('')}</div><div role="tabpanel">${panes[c.tab]()}</div>`;
   }
 
@@ -223,7 +223,7 @@
       token: c.token, live: c.live, proof: s && s.proof && s.proof.runtime ? s.proof : null, compiler: s ? s.compiler : '', from: s ? s.from : '', proxy: s && s.usedImplementation ? s.proxy : '', repo: c.repo,
       details: { ...c.details, reviewDate: Date.now(), network: c.details.network || (c.place ? CHAINS[c.place.chain] : '') }
     });
-    lastReport = { name: c.details.project || (c.token && c.token.name) || c.name, kind: kind === 'token' ? 'Token audit' : 'Security audit', bytes: r.bytes, filename: r.filename, counts: r.open, reviewer: c.details.reviewer || '', network: c.place ? CHAINS[c.place.chain] : '', address: c.place ? c.place.address : '' };
+    lastReport = { name: c.details.project || (c.token && c.token.name) || c.name, kind: kind === 'token' ? 'Token audit' : 'Security audit', bytes: r.bytes, filename: r.filename, network: c.place ? CHAINS[c.place.chain] : '', address: c.place ? c.place.address : '' };
     return r;
   }
   async function pdf(c, kind, btn, out) {
@@ -253,7 +253,7 @@
     else return;
     const y = scrollY; draw(); scrollTo(0, y); if (cur.savedId) store();
   });
-  $('result').addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.d; if (k && cur) { cur.details[k] = e.target.value; if (cur.savedId) { clearTimeout(draftTimer); draftTimer = setTimeout(store, 500); } if (k === 'reviewer') $('result-say').textContent = e.target.value.trim() ? 'The PDF will say it was reviewed by ' + e.target.value.trim() + '.' : 'The PDF will say “Automated report” until you add a reviewer under Your review.'; } });
+  $('result').addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.d; if (k && cur) { cur.details[k] = e.target.value; if (cur.savedId) { clearTimeout(draftTimer); draftTimer = setTimeout(store, 500); } if (k === 'reviewer') $('result-say').textContent = e.target.value.trim() ? 'The PDF will say it was reviewed by ' + e.target.value.trim() + '.' : 'The PDF will say “Checked by the Apptochain scanner” until you add a reviewer under Your review.'; } });
   $('result').addEventListener('change', e => { if (e.target.id === 'file-pick') { cur.file = +e.target.value; draw(); } });
 
   async function review() {
@@ -329,7 +329,7 @@
   let chosen = null;
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   function pick(p) { chosen = p; $('p-picked').textContent = p ? p.filename + ', ' + Math.max(1, Math.round(p.bytes.length / 1024)) + ' KB' : 'No file chosen'; }
-  $('p-file').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; if (f.size > 3.1e6) { pick(null); $('p-picked').textContent = 'That PDF is over 3 MB. Upload it to the audits folder on GitHub instead.'; return; } const bytes = new Uint8Array(await f.arrayBuffer()); if (String.fromCharCode(...bytes.slice(0, 5)) !== '%PDF-') { pick(null); $('p-picked').textContent = 'That file isn’t a PDF.'; return; } pick({ filename: f.name, bytes, counts: null }); };
+  $('p-file').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; if (f.size > 3.1e6) { pick(null); $('p-picked').textContent = 'That PDF is over 3 MB. Upload it to the audits folder on GitHub instead.'; return; } const bytes = new Uint8Array(await f.arrayBuffer()); if (String.fromCharCode(...bytes.slice(0, 5)) !== '%PDF-') { pick(null); $('p-picked').textContent = 'That file isn’t a PDF.'; return; } pick({ filename: f.name, bytes }); };
   $('p-last').onclick = () => { if (!lastReport) return; pick(lastReport); $('p-name').value = lastReport.name; $('p-kind').value = lastReport.kind; $('p-network').value = lastReport.network; $('p-address').value = lastReport.address; };
   function drawSite() {
     $('p-last').hidden = !lastReport; if (!$('p-date').value) $('p-date').value = today(); $('publish-form').hidden = !features.publish;
@@ -343,7 +343,7 @@
     e.preventDefault(); const err = $('p-error'), b = $('p-go'), v = k => $('p-' + k).value.trim(), fail = (t, f) => { err.textContent = t; err.hidden = false; if (f) $(f).focus(); }; err.hidden = true;
     if (!chosen) return fail('Choose the audit’s PDF first.'); if (!v('name')) return fail('Add the project’s name.', 'p-name'); if (!v('date')) return fail('Add the date.', 'p-date'); if (v('address') && !/^0x[0-9a-fA-F]{40}$/.test(v('address'))) return fail('That isn’t a full contract address.', 'p-address'); if (!$('p-ok').checked) return fail('Confirm that a person reviewed it and the client agrees.', 'p-ok');
     b.disabled = true; b.textContent = 'Publishing…'; let bin = ''; for (let i = 0; i < chosen.bytes.length; i += 8192) bin += String.fromCharCode(...chosen.bytes.subarray(i, i + 8192));
-    try { await publish({ name: v('name'), kind: v('kind'), date: v('date'), network: v('network'), address: v('address'), summary: v('summary'), reviewer: chosen.reviewer || '', counts: chosen.counts, pdf: btoa(bin) }); $('p-say').textContent = 'Published. It will show on the website in about a minute.'; pick(null); ['name', 'network', 'address', 'summary'].forEach(k => { $('p-' + k).value = ''; }); $('p-ok').checked = false; } catch (x) { fail(x.message); }
+    try { await publish({ name: v('name'), kind: v('kind'), date: v('date'), network: v('network'), address: v('address'), pdf: btoa(bin) }); $('p-say').textContent = 'Published. It will show on the website in about a minute.'; pick(null); ['name', 'network', 'address'].forEach(k => { $('p-' + k).value = ''; }); $('p-ok').checked = false; } catch (x) { fail(x.message); }
     b.disabled = false; b.textContent = 'Publish to the website';
   };
   $('site-list').addEventListener('click', async e => { const b = e.target.closest('[data-down]'); if (!b) return; if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Take it down for good?'; return; } b.disabled = true; try { await publish({ remove: b.closest('[data-file]').dataset.file }); $('p-say').textContent = 'Taken down. The website updates in about a minute.'; b.closest('[data-file]').remove(); } catch (x) { $('p-say').textContent = x.message; b.disabled = false; } });
