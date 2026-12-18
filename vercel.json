@@ -11,7 +11,8 @@
     { "source": "/team/:file", "destination": "/api/team?file=:file" }
   ],
   "redirects": [
-    { "source": "/:path*", "has": [{ "type": "host", "value": ".*\\.vercel\\.app" }], "destination": "https://www.apptochain.online/:path*", "permanent": false }
+    { "source": "/", "has": [{ "type": "host", "value": ".*\\.vercel\\.app" }], "destination": "https://www.apptochain.online/", "permanent": false },
+    { "source": "/(.*)", "has": [{ "type": "host", "value": ".*\\.vercel\\.app" }], "destination": "https://www.apptochain.online/$1", "permanent": false }
   ],
   "headers": [
     {
