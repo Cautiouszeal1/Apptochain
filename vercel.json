@@ -4,7 +4,7 @@
     "api/team.js": { "includeFiles": "api/_tool/**" },
     "api/audits.js": { "includeFiles": "audits/**" },
     "api/lookup.js": { "maxDuration": 60 },
-    "api/review.js": { "maxDuration": 60 }
+    "api/review.js": { "maxDuration": 300 }
   },
   "rewrites": [
     { "source": "/team", "destination": "/api/team" },

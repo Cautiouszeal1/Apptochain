@@ -1,6 +1,6 @@
 // /api/lookup?what=...   Lookups for the team's private tool. Every call needs a signed-in team member.
 const { CHAINS, isAddress, isTeam, fromThisSite, tooMany } = require('./_shared');
-const CHAIN = { source: require('./_lookups/source'), token: require('./_lookups/token'), live: require('./_lookups/live') };
+const CHAIN = { source: require('./_lookups/source'), token: require('./_lookups/token'), live: require('./_lookups/live'), holders: require('./_lookups/holders') };
 const OTHER = { repo: require('./_lookups/repo'), deps: require('./_lookups/deps') };
 
 module.exports = async (req, res) => {

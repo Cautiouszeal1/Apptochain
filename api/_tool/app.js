@@ -8,18 +8,32 @@
   const COUNTS = { contract: L.length, app: AL.length };
   const SEV = ['critical', 'high', 'medium', 'low', 'info'], NAME = { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low', info: 'Note' };
   const CHAINS = { 56: 'BNB Chain', 1: 'Ethereum', 8453: 'Base' };
-  const INDEPENDENCE = ['Not stated', 'The reviewer has no connection to the project', 'The reviewer is connected to the project', 'Not independent. Apptochain and the project share an owner'];
+  const INDEPENDENCE = ['Not stated', 'The reviewer has no connection to the project', 'The reviewer is connected to the project', 'Not independent. Apptochain and the project share an owner', 'Not independent. Apptochain is connected to the team that builds the project'];
   const sev = s => `<span class="sev ${s}">${NAME[s]}</span>`;
   const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many || one + 's');
   const day = t => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
   const inClaude = typeof window.claude !== 'undefined'; // the copy on claude.ai has no server behind it
-  let features = { live: false, ai: false, publish: false }, lastReport = null;
+  let features = { live: false, ai: false, publish: false, model: '' }, lastReport = null;
 
   /* ---------- Saved data ---------- */
   const KEY = 'apptochain.team.1', S = { scans: [], draft: {} };
   // Saved data and backups can be edited by hand, so rebuild every record from checked parts
   const whole = n => (Number.isFinite(+n) && +n >= 0 ? Math.floor(+n) : 0), words = (t, n) => (typeof t === 'string' ? t.slice(0, n) : '');
-  const cleanDetails = d => { d = d && typeof d === 'object' ? d : {}; const out = {}; ['project', 'client', 'reviewer', 'about', 'version', 'symbol', 'network'].forEach(k => { const v = words(d[k], k === 'about' ? 1200 : 80).trim(); if (v) out[k] = v; }); out.independence = INDEPENDENCE.includes(d.independence) ? d.independence : INDEPENDENCE[0]; out.findings = (Array.isArray(d.findings) ? d.findings : []).filter(f => f && typeof f === 'object' && f.title).slice(0, 100).map(f => ({ sev: SEV.includes(f.sev) ? f.sev : 'medium', title: words(f.title, 160), where: words(f.where, 160), why: words(f.why, 1500), fix: words(f.fix, 1500), state: ['Open', 'Fixed', 'Accepted'].includes(f.state) ? f.state : 'Open' })); out.tests = (Array.isArray(d.tests) ? d.tests : []).filter(t => t && typeof t === 'object' && t.name).slice(0, 200).map(t => ({ name: words(t.name, 200), result: ['Passed', 'Failed', 'Not run'].includes(t.result) ? t.result : 'Not run', note: words(t.note, 300) })); return out; };
+  const lineNumbers = a => (Array.isArray(a) ? a : []).filter(x => Number.isInteger(x) && x > 0).slice(0, 14), lots = (a, n, m) => (Array.isArray(a) ? a : []).slice(0, n).map(t => words(t, m)).filter(Boolean);
+  function cleanDetails(d) {
+    d = d && typeof d === 'object' ? d : {}; const out = {};
+    ['project', 'client', 'reviewer', 'about', 'version', 'symbol', 'network'].forEach(k => { const v = words(d[k], k === 'about' ? 1200 : 80).trim(); if (v) out[k] = v; });
+    out.independence = INDEPENDENCE.includes(d.independence) ? d.independence : INDEPENDENCE[0];
+    out.findings = (Array.isArray(d.findings) ? d.findings : []).filter(f => f && typeof f === 'object' && f.title).slice(0, 200).map(f => {
+      const x = { sev: SEV.includes(f.sev) ? f.sev : 'medium', title: words(f.title, 160), where: words(f.where, 160), why: words(f.why, 1500), fix: words(f.fix, 1500), state: ['Open', 'Fixed', 'Accepted'].includes(f.state) ? f.state : 'Open' };
+      if (f.by === 'ai' || f.by === 'data') Object.assign(x, { by: f.by, tested: false, app: f.app === true, file: words(f.file, 200), lines: lineNumbers(f.lines), cat: words(f.cat, 60), note: words(f.note, 1500) }); return x;
+    });
+    out.tests = (Array.isArray(d.tests) ? d.tests : []).filter(t => t && typeof t === 'object' && t.name).slice(0, 200).map(t => ({ name: words(t.name, 200), result: ['Passed', 'Failed', 'Not run'].includes(t.result) ? t.result : 'Not run', note: words(t.note, 300) }));
+    if (d.readBy) Object.assign(out, { readBy: words(d.readBy, 60), readOnly: true, readNote: words(d.readNote, 1200), summary: lots(d.summary, 4, 500), scopeNotes: lots(d.scopeNotes, 4, 1500) });
+    if (d.reasons && typeof d.reasons === 'object') { out.reasons = {}; Object.entries(d.reasons).slice(0, 200).forEach(([k, v]) => { if (words(v, 600)) out.reasons[k.slice(0, 400)] = words(v, 600); }); }
+    if (d.holdersSeen) out.holdersSeen = true;
+    return out;
+  }
   function cleanScan(x) {
     if (!x || typeof x.id !== 'string' || !/^[\w-]{1,40}$/.test(x.id) || !Array.isArray(x.files)) return null;
     const files = x.files.filter(f => f && typeof f.name === 'string' && typeof f.text === 'string').slice(0, 400).map(f => ({ name: f.name.slice(0, 200), text: f.text })), counts = {}, states = {};
@@ -132,9 +146,18 @@
   async function follow(c) {
     const still = () => cur === c;
     R.fingerprint(c.files).then(fp => { c.fp = fp; if (still()) { const x = $('result').querySelector('[data-fp]'); if (x) x.textContent = fp.slice(0, 16); } }).catch(() => {});
-    if (c.place && !c.token && !inClaude) { c.waiting = true; if (still()) draw(); const q = at(c.place.chain, c.place.address), [t, l] = await Promise.all([ask('token', q).catch(() => null), ask('live', q).catch(() => null)]); c.token = t && t.isContract ? t : null; c.live = l && l.isContract ? l : null; c.waiting = false; if (c.token && c.token.name && c.name === (c.source && c.source.name)) c.name = c.token.name; if (still()) draw(); }
+    if (c.place && !c.token && !inClaude) { c.waiting = true; if (still()) draw(); const q = at(c.place.chain, c.place.address), [t, l, h] = await Promise.all([ask('token', q).catch(() => null), ask('live', q).catch(() => null), ask('holders', q).catch(() => null)]); addHolders(c, h); c.token = t && t.isContract ? t : null; c.live = l && l.isContract ? l : null; c.waiting = false; if (c.token && c.token.name && c.name === (c.source && c.source.name)) c.name = c.token.name; if (still()) draw(); }
     const list = c.result.app.facts.packages.filter(p => p.exact && /^\d[\w.+-]*$/.test(p.version)).slice(0, 1000);
     if (list.length && !inClaude) { const d = await ask('deps', '', { packages: list.map(p => ({ name: p.name, version: p.version })) }).catch(() => null); if (d) { c.deps = d; if (d.hits.length) addPackages(c, d); if (still()) draw(); } }
+  }
+  // A finding from the public holder list, when most of the supply sits in ordinary wallets with no lock
+  function addHolders(c, h) {
+    c.holders = h; if (!h || c.details.holdersSeen) return; c.details.holdersSeen = true;
+    const loose = h.list.filter(x => !x.contract && !x.locked && !x.tag && !/^0x0{36}(0000|dead)$/i.test(x.address)), sum = loose.reduce((n, x) => n + x.share, 0); if (sum < .3) return;
+    const p = (Math.floor(sum * 1000) / 10) + '%', many = plural(loose.length, 'ordinary wallet');
+    c.details.findings.push({ by: 'data', tested: false, app: false, sev: sum >= .75 ? 'high' : sum >= .5 ? 'medium' : 'low', title: `${p} of the supply sits in ${many}, with no lock shown`, where: 'Token holders', cat: 'What the owner can do', state: 'Open', file: '', lines: [],
+      note: `Among the largest holders listed by ${h.by}, ${many} held ${p} of all tokens. None of them was a contract or marked as locked. The list doesn’t show who controls a wallet. Some may belong to an exchange.`,
+      why: 'Whoever holds the keys can sell or move these tokens at any time. A large sale could make the price fall sharply.', fix: 'Say publicly who holds each large wallet and what it is for. Put team, treasury and investor tokens into a public lock contract, and keep the rest in wallets that need several people to approve.' });
   }
   function addPackages(c, d) {
     const level = h => h.ids.map(i => (d.detail[i] || {}).level).reduce((w, l) => { const s = { critical: 'high', high: 'high', moderate: 'medium', medium: 'medium', low: 'low' }[l] || 'medium'; return E.RANK[s] < E.RANK[w] ? s : w; }, 'low'), worst = d.hits.map(level).reduce((a, b) => (E.RANK[a] < E.RANK[b] ? a : b)), file = (c.files.find(f => /package-lock\.json$/i.test(f.name)) || c.files.find(f => /package\.json$/i.test(f.name)) || { name: 'package.json' }).name;
@@ -142,7 +165,7 @@
   }
 
   /* ---------- Results ---------- */
-  const mark = c => c.result.findings.map(f => ({ ...f, state: c.states[f.key] || '' }));
+  const mark = c => c.result.findings.map(f => ({ ...f, state: c.states[f.key] || '', reason: c.states[f.key] === 'dismissed' ? (c.details.reasons || {})[f.key] || '' : '' }));
   const manual = c => c.details.findings.filter(f => f.state === 'Open').map((f, i) => ({ id: 'manual' + i, sev: f.sev, state: '' }));
   function tally(list) { const n = { critical: 0, high: 0, medium: 0, low: 0, info: 0 }; list.filter(f => f.state !== 'fixed' && f.state !== 'dismissed').forEach(f => n[f.sev]++); return n; }
   const scoreOf = c => E.score([...mark(c), ...manual(c)]), countOf = c => tally([...mark(c), ...manual(c)]);
@@ -182,37 +205,47 @@
     return `${c.files.length > 1 ? `<label class="sub" for="file-pick">File</label><select id="file-pick">${c.files.map((x, i) => `<option value="${i}"${i === (c.file || 0) ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : ''}<div class="all"><div class="code mono" tabindex="0" aria-label="Full code">${src.slice(0, max).map((t, i) => `<div${hot[i + 1] ? ' class="hot"' : ''}><i>${i + 1}</i><span>${esc(t.slice(0, 600).replace(/\t/g, '  ')) || ' '}${hot[i + 1] ? `<em>   ${hot[i + 1]}</em>` : ''}</span></div>`).join('')}</div></div>${src.length > max ? `<p class="note">Showing the first ${max} lines.</p>` : ''}`;
   }
   const testsHTML = l => `<p class="lead">Read-only tests at block ${l.block.number.toLocaleString('en-US')}. Nothing was sent or spent.</p>${l.tests.map(t => `<div class="power"><strong>${esc(t.name)}</strong><span class="sev ${t.result === 'Passed' ? 'ok' : t.result === 'Failed' ? 'critical' : 'info'}">${esc(t.result)}</span><p>${esc(t.detail || 'Expected: ' + t.expected + '.')}</p></div>`).join('')}`;
-  function aiHTML(a) {
-    if (a.busy) return '<p class="lead">Reading the code. This can take up to a minute.</p>'; if (a.error) return `<p class="lead">${esc(a.error)}</p>`;
-    return `<p class="lead">${esc(a.summary)}</p><p class="note">Written by AI. It can be wrong. Check each point, then add the real ones to your review.</p>${a.findings.map((f, i) => `<details class="item"><summary>${sev(f.severity)}<div><strong>${esc(f.title)}</strong><span class="at">${esc(f.place)}</span></div></summary><div class="more"><h4>What can go wrong</h4><p>${esc(f.why)}</p><h4>How to fix it</h4><p>${esc(f.fix)}</p><div class="acts"><button class="btn line small" type="button" data-adopt="${i}">I’ve checked it. Add to my review</button></div></div></details>`).join('') || '<div class="empty"><h3>Nothing to add</h3><p>The AI review found no further problems. That doesn’t mean there are none.</p></div>'}`;
+  const dollars = n => (n < .1 ? 'less than $0.10' : '$' + n.toFixed(2));
+  function aiHTML(c) {
+    const a = c.ai, p = a.plan, found = c.details.findings.filter(f => f.by === 'ai');
+    if (a.busy) return `<p class="lead">${esc(a.busy)}</p><p class="note">Keep this page open and your screen on. A large project can take 10 minutes or more. What is finished stays here if it stops.</p>`;
+    const go = (t, l) => `<div class="acts"><button class="btn gold" type="button" data-do="ai-go">${t}</button></div>${l ? `<p class="note">${l}</p>` : ''}`;
+    if (!a.done) return `${a.error ? `<p class="error">${esc(a.error)}</p>` : ''}<p class="lead">An AI model reads ${plural(p.units.length, p.units.some(u => u.part) ? 'piece' : 'file')} of this project. It then reads the code again and tries to prove each of its findings wrong. What survives goes into the PDF, with the line of code, the harm and the fix.</p>
+      ${p.skipped.length ? `<p class="note">Not read: ${esc(p.skipped.slice(0, 12).join(', '))}${p.skipped.length > 12 ? ' and more' : ''}. The PDF will say so.</p>` : ''}
+      ${go(a.next ? 'Continue the AI reading' : 'Start the AI reading', inClaude ? `This uses your own Claude plan. It sends about ${plural(p.batches.length + 1, 'long message')}, so a large project can use up a lot of your limit.` : `The code is sent to Anthropic. It is charged to your own Anthropic key. Expect roughly ${dollars(p.cost)}. This is an estimate.`)}`;
+    return `<p class="lead">Finished. ${found.length ? plural(found.length, 'problem') + ' from this reading ' + (found.length === 1 ? 'is' : 'are') + ' in the PDF.' : 'It found no further problems. That doesn’t mean there are none.'}</p>
+      <p class="note">${[a.rejected && plural(a.rejected, 'finding') + ' did not survive the second reading', a.lost && plural(a.lost, 'finding') + ' pointed to code that isn’t there and ' + (a.lost === 1 ? 'was' : 'were') + ' thrown away', a.cleared && plural(a.cleared, 'scanner result') + ' marked as not a problem, with the reason'].filter(Boolean).map(t => t + '. ').join('')}${a.spent ? 'It cost about ' + dollars(a.spent) + '. ' : ''}AI can be wrong. Check each point before you send the report. You can remove any of them under Your review.</p>
+      ${a.doubts && a.doubts.length ? `<h3 class="sub">Serious scanner results the AI disagrees with</h3><p class="note">These stay open until you decide.</p>${a.doubts.map(x => `<div class="power"><strong>${esc(x.title)}</strong>${sev(x.sev)}<p>${esc(x.reason)}</p></div>`).join('')}` : ''}
+      ${found.slice().sort((x, y) => E.RANK[x.sev] - E.RANK[y.sev]).map(f => `<details class="item"><summary>${sev(f.sev)}<div><strong>${esc(f.title)}</strong><span class="at">${esc([f.where, f.file + (f.lines.length ? ', line ' + f.lines[0] : '')].filter(Boolean).join('. '))}</span></div></summary><div class="more"><p>${esc(f.note)}</p>${excerpt(c.files, { file: f.file, lines: f.lines, line: f.lines[0] })}<h4>What can go wrong</h4><p>${esc(f.why)}</p><h4>How to fix it</h4><p>${esc(f.fix)}</p></div></details>`).join('')}`;
   }
   function reviewHTML(c) {
     const d = c.details, field = (k, label, ph, max) => `<div><label for="d-${k}">${label}</label><input id="d-${k}" data-d="${k}" maxlength="${max || 80}" value="${esc(d[k] || '')}" placeholder="${ph || ''}"></div>`;
-    return `<p class="lead">This goes into the PDF. Leave the reviewer empty and the report says it was made by software only.</p><form class="sheet" id="details">
+    return `<p class="lead">This goes into the PDF. Leave the reviewer empty unless a person has really read the code.</p><form class="sheet" id="details">
       ${field('project', 'Project name', esc(c.name))}${field('client', 'Prepared for', 'Client’s name')}${field('reviewer', 'Reviewed by', 'Your name or team', 60)}<div><label for="d-independence">Independence</label><select id="d-independence" data-d="independence">${INDEPENDENCE.map(x => `<option${x === d.independence ? ' selected' : ''}>${x}</option>`).join('')}</select></div>${field('version', 'Report version', '1.0', 10)}${field('symbol', 'Token symbol', 'If it’s a token', 12)}
       <div class="full"><label for="d-about">About the project</label><textarea id="d-about" data-d="about" rows="3" maxlength="1200" placeholder="What it does, in two or three sentences">${esc(d.about || '')}</textarea></div></form>
-      <h3 class="sub">Problems you found by reading</h3>${d.findings.map((f, i) => `<div class="power"><strong>${esc(f.title)}</strong>${sev(f.sev)}<p>${esc([f.where, f.state].filter(Boolean).join('. '))}<br>${f.state === 'Open' ? `<button class="link" type="button" data-mfix="${i}">Mark fixed</button>` : `<button class="link" type="button" data-mopen="${i}">Reopen</button>`}<button class="link" type="button" data-mdrop="${i}">Remove</button></p></div>`).join('') || '<p class="note">None yet.</p>'}
+      <h3 class="sub">Problems found by reading</h3>${d.findings.map((f, i) => `<div class="power"><strong>${esc(f.title)}</strong>${sev(f.sev)}<p>${esc([f.where, f.by === 'ai' ? 'Found by AI' : f.by === 'data' ? 'From public data' : '', f.state].filter(Boolean).join('. '))}<br>${f.state === 'Open' ? `<button class="link" type="button" data-mfix="${i}">Mark fixed</button>` : `<button class="link" type="button" data-mopen="${i}">Reopen</button>`}<button class="link" type="button" data-mdrop="${i}">Remove</button></p></div>`).join('') || '<p class="note">None yet.</p>'}
       <details class="add"><summary>Add a problem</summary><form class="sheet" id="add-finding"><div class="full"><label for="m-title">What’s the problem?</label><input id="m-title" maxlength="160"></div><div><label for="m-sev">Harm</label><select id="m-sev">${SEV.map(s => `<option value="${s}"${s === 'medium' ? ' selected' : ''}>${NAME[s]}</option>`).join('')}</select></div><div><label for="m-where">Where is it?</label><input id="m-where" maxlength="160" placeholder="Contract and function, or file and line"></div><div class="full"><label for="m-why">What can go wrong?</label><textarea id="m-why" rows="3" maxlength="1500"></textarea></div><div class="full"><label for="m-fix">How should it be fixed?</label><textarea id="m-fix" rows="2" maxlength="1500"></textarea></div><div class="full"><button class="btn" data-madd>Add problem</button></div></form></details>
       <h3 class="sub">Tests you ran</h3>${d.tests.map((t, i) => `<div class="power"><strong>${esc(t.name)}</strong><span class="sev ${t.result === 'Passed' ? 'ok' : t.result === 'Failed' ? 'critical' : 'info'}">${esc(t.result)}</span><p>${esc(t.note)} <button class="link" type="button" data-tdrop="${i}">Remove</button></p></div>`).join('') || '<p class="note">None yet. Record only tests you really ran.</p>'}
       <details class="add"><summary>Add a test</summary><form class="sheet" id="add-test"><div class="full"><label for="t-name">What did you test?</label><input id="t-name" maxlength="200"></div><div><label for="t-result">Result</label><select id="t-result"><option>Passed</option><option>Failed</option><option>Not run</option></select></div><div><label for="t-note">Note</label><input id="t-note" maxlength="300" placeholder="Optional"></div><div class="full"><button class="btn" data-tadd>Add test</button></div></form></details>`;
   }
 
+  const signLine = c => (c.details.readBy ? 'The PDF will say it was read by the Apptochain security team using AI.' : 'The PDF will say “Checked by the Apptochain scanner” until you run the full AI reading or add a reviewer under Your review.');
   const isToken = c => { const m = R.mainOf(c.result.contracts); return !!(m && m.traits.token) || !!(c.token && c.token.supply); };
   function draw() {
     const out = $('result'); if (!cur) { out.innerHTML = ''; return; }
     const c = cur, r = c.result, n = countOf(c), score = scoreOf(c), list = mark(c), powers = r.contracts.reduce((x, k) => x + k.powers.length, 0), [a, b] = verdict(n), sol = r.contracts.length > 0;
-    const tabs = [['problems', 'Problems (' + r.findings.length + ')'], ['review', 'Your review']]; if (c.live) tabs.push(['tests', 'Live tests']); if (sol) tabs.push(['powers', 'Powers (' + powers + ')'], ['functions', 'Functions']); tabs.push(['code', 'Code']); if (c.ai) tabs.push(['ai', 'AI review']);
+    const tabs = [['problems', 'Problems (' + r.findings.length + ')'], ['review', 'Your review']]; if (c.live) tabs.push(['tests', 'Live tests']); if (sol) tabs.push(['powers', 'Powers (' + powers + ')'], ['functions', 'Functions']); tabs.push(['code', 'Code']); if (c.ai) tabs.push(['ai', 'AI reading']);
     if (!tabs.some(t => t[0] === c.tab)) c.tab = 'problems';
     const shown = list.filter(f => !c.sev || f.sev === c.sev), got = s => r.findings.filter(f => f.sev === s).length, missing = r.imports.length && c.files.filter(isSol).length === 1;
     const panes = {
       problems: () => (r.findings.length ? `<div class="chips" role="group" aria-label="Severity"><button type="button" data-sev="" aria-pressed="${!c.sev}">All</button>${SEV.filter(got).map(s => `<button type="button" data-sev="${s}" aria-pressed="${c.sev === s}">${NAME[s]} (${got(s)})</button>`).join('')}</div>` + shown.map((f, i) => card(f, c.files, c.openKey ? c.openKey === f.key : i === 0 && !c.sev)).join('') : '<div class="empty"><h3>None of the known problems were found</h3><p>That’s a good sign, but not proof. Read the rules yourself before you sign the report.</p></div>'),
-      review: () => reviewHTML(c), tests: () => testsHTML(c.live), powers: () => powersHTML(r.contracts), functions: () => functionsHTML(r.contracts), code: () => codeHTML(c), ai: () => aiHTML(c.ai)
+      review: () => reviewHTML(c), tests: () => testsHTML(c.live), powers: () => powersHTML(r.contracts), functions: () => functionsHTML(r.contracts), code: () => codeHTML(c), ai: () => aiHTML(c)
     };
     out.innerHTML = `${c.info ? `<p class="note">${esc(c.info)}</p>` : ''}<div class="score">${dial(score)}<div><h2>${a}</h2><p class="lead">${b}</p></div>${bars(n)}</div>
       <dl class="meta"><div><dt>Project</dt><dd>${esc(c.details.project || c.name)}</dd></div>${c.where ? `<div><dt>From</dt><dd>${esc(c.where)}</dd></div>` : ''}<div><dt>Files</dt><dd>${c.files.length}</dd></div><div><dt>Lines of code</dt><dd>${(r.lines + r.app.lines).toLocaleString('en-US')}</dd></div>${r.compiler ? `<div><dt>Compiler</dt><dd>${esc(r.compiler)}</dd></div>` : ''}<div><dt>Fingerprint</dt><dd class="mono" data-fp>${c.fp ? c.fp.slice(0, 16) : 'Working…'}</dd></div></dl>
       ${missing ? `<p class="note">This file imports ${plural(r.imports.length, 'other file')} we can’t see. Add them too for a fuller result.</p>` : ''}${c.waiting ? '<p class="note">Reading live facts and running the safe tests…</p>' : ''}
-      <div class="acts">${isToken(c) ? '<button class="btn gold" type="button" data-pdf="token">Token audit (PDF)</button>' : ''}<button class="btn ${isToken(c) ? 'line' : 'gold'}" type="button" data-pdf="full">Full audit (PDF)</button><button class="btn line" type="button" data-do="save">${c.savedId ? 'Update saved scan' : 'Save'}</button>${features.ai ? `<button class="btn line" type="button" data-do="ai"${c.ai && c.ai.busy ? ' disabled' : ''}>AI second look</button>` : ''}</div>
-      <p class="note" id="result-say" role="status">${c.details.reviewer ? 'The PDF will say it was reviewed by ' + esc(c.details.reviewer) + '.' : 'The PDF will say “Checked by the Apptochain scanner” until you add a reviewer under Your review.'}</p>
+      <div class="acts">${isToken(c) ? '<button class="btn gold" type="button" data-pdf="token">Token audit (PDF)</button>' : ''}<button class="btn ${isToken(c) ? 'line' : 'gold'}" type="button" data-pdf="full">Full audit (PDF)</button><button class="btn line" type="button" data-do="save">${c.savedId ? 'Update saved scan' : 'Save'}</button>${features.ai ? `<button class="btn line" type="button" data-do="ai"${c.ai && c.ai.busy ? ' disabled' : ''}>Full AI reading</button>` : ''}</div>
+      <p class="note" id="result-say" role="status">${c.details.reviewer ? 'The PDF will say it was reviewed by ' + esc(c.details.reviewer) + '.' : signLine(c)}</p>
       <div class="tablist" role="tablist" aria-label="Results">${tabs.map(t => `<button type="button" role="tab" data-tab="${t[0]}" aria-selected="${c.tab === t[0]}">${t[1]}</button>`).join('')}</div><div role="tabpanel">${panes[c.tab]()}</div>`;
   }
 
@@ -220,7 +253,7 @@
   async function makePDF(c, kind) {
     const s = c.source, r = await R.build({
       kind, name: c.details.project || c.name, files: c.files, result: { ...c.result, findings: mark(c) }, app: c.result.app, deps: c.deps, library: LIB, counts: COUNTS, score: E.score,
-      token: c.token, live: c.live, proof: s && s.proof && s.proof.runtime ? s.proof : null, compiler: s ? s.compiler : '', from: s ? s.from : '', proxy: s && s.usedImplementation ? s.proxy : '', repo: c.repo,
+      token: c.token, live: c.live, holders: c.holders || null, proof: s && s.proof && s.proof.runtime ? s.proof : null, compiler: s ? s.compiler : '', from: s ? s.from : '', proxy: s && s.usedImplementation ? s.proxy : '', repo: c.repo,
       details: { ...c.details, reviewDate: Date.now(), network: c.details.network || (c.place ? CHAINS[c.place.chain] : '') }
     });
     lastReport = { name: c.details.project || (c.token && c.token.name) || c.name, kind: kind === 'token' ? 'Token audit' : 'Security audit', bytes: r.bytes, filename: r.filename, network: c.place ? CHAINS[c.place.chain] : '', address: c.place ? c.place.address : '' };
@@ -239,11 +272,11 @@
     else if (b.dataset.sev !== undefined) { c.sev = b.dataset.sev; c.openKey = ''; draw(); }
     else if (b.dataset.state !== undefined) { const k = b.closest('.item').dataset.key; if (b.dataset.state) c.states[k] = b.dataset.state; else delete c.states[k]; c.openKey = k; redo(); }
     else if (b.dataset.do === 'save') { const ok = store(); draw(); $('result-say').innerHTML = ok ? 'Saved. Find it under <a href="#saved">Saved</a>.' : 'This browser isn’t letting us save. Download the PDF instead.'; }
-    else if (b.dataset.do === 'ai') review();
+    else if (b.dataset.do === 'ai') { c.tab = 'ai'; if (!c.ai) c.ai = { plan: plan(c), next: 0, found: [], lost: 0, spent: 0 }; draw(); }
+    else if (b.dataset.do === 'ai-go') reading(c);
     else if (b.dataset.mfix || b.dataset.mopen) { const i = +(b.dataset.mfix || b.dataset.mopen); d.findings[i].state = b.dataset.mfix ? 'Fixed' : 'Open'; redo(); }
     else if (b.dataset.mdrop) { d.findings.splice(+b.dataset.mdrop, 1); redo(); }
     else if (b.dataset.tdrop) { d.tests.splice(+b.dataset.tdrop, 1); redo(); }
-    else if (b.dataset.adopt) { const f = c.ai.findings[+b.dataset.adopt]; d.findings.push({ sev: f.severity, title: f.title, where: f.place, why: f.why, fix: f.fix, state: 'Open' }); b.disabled = true; b.textContent = 'Added'; if (c.savedId) store(); }
   });
   // Adding a problem or a test, with the button or the Enter key
   $('result').addEventListener('submit', e => {
@@ -253,15 +286,88 @@
     else return;
     const y = scrollY; draw(); scrollTo(0, y); if (cur.savedId) store();
   });
-  $('result').addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.d; if (k && cur) { cur.details[k] = e.target.value; if (cur.savedId) { clearTimeout(draftTimer); draftTimer = setTimeout(store, 500); } if (k === 'reviewer') $('result-say').textContent = e.target.value.trim() ? 'The PDF will say it was reviewed by ' + e.target.value.trim() + '.' : 'The PDF will say “Checked by the Apptochain scanner” until you add a reviewer under Your review.'; } });
+  $('result').addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.d; if (k && cur) { cur.details[k] = e.target.value; if (cur.savedId) { clearTimeout(draftTimer); draftTimer = setTimeout(store, 500); } if (k === 'reviewer') $('result-say').textContent = e.target.value.trim() ? 'The PDF will say it was reviewed by ' + e.target.value.trim() + '.' : signLine(cur); } });
   $('result').addEventListener('change', e => { if (e.target.id === 'file-pick') { cur.file = +e.target.value; draw(); } });
 
-  async function review() {
-    const c = cur, text = c.files.filter(isSol).map(f => '// File: ' + f.name + '\n' + f.text).join('\n\n'); c.tab = 'ai';
-    if (!text || text.length > 60000) { c.ai = { error: text ? 'This code is too long for the AI review. Try the main contract on its own.' : 'The AI review reads contracts only.' }; draw(); return; }
-    c.ai = { busy: true }; draw();
-    try { const r = await fetch('/api/review', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: text, known: c.result.findings.map(f => f.title + ' (' + f.fn + ')') }) }), j = await r.json().catch(() => null); c.ai = r.ok && j && Array.isArray(j.findings) ? j : { error: r.status === 401 ? 'You’ve been signed out. Reload the page and sign in again.' : r.status === 429 ? 'The AI review has reached its limit for now. Try again later.' : 'The AI review couldn’t finish. Try again in a minute.' }; } catch (e) { c.ai = { error: 'We couldn’t connect. Check your internet and try again.' }; }
-    if (cur === c) draw();
+  /* ---------- The full AI reading ---------- */
+  const PRICE = { 'claude-opus-5-5': [4, 20], 'claude-sonnet-5-5': [2, 10] }; // dollars for a million tokens, read from Anthropic's price page in December 2026
+  const price = (i, o) => { const p = PRICE[features.model] || PRICE['claude-opus-5-5']; return (i * p[0] + o * p[1]) / 1e6; };
+  const PIECE = 120000, CHECK = inClaude ? 180000 : 240000, MOST = 1300000;
+  function plan(c) {
+    const facts = c.result.app.facts, rank = f => (isSol(f) ? (/(^|[/:])(@openzeppelin|node_modules|lib)\//i.test(f.name) ? 5 : 0) : (facts.handlers || []).includes(f.name) ? 1 : (facts.pages || []).includes(f.name) ? 2 : /\.(json|toml|env|txt)$/i.test(f.name) ? 4 : 3);
+    const skipped = [], units = [];
+    c.files.slice().sort((a, b) => rank(a) - rank(b)).forEach(f => {
+      if (/(^|\/)(package-lock|npm-shrinkwrap)\.json$|\.min\.(js|css)$/i.test(f.name)) { skipped.push(f.name); return; }
+      // Long runs of data, such as pictures and compiled code, hold nothing to read. The line numbers stay the same.
+      const t = f.text.replace(/(?:0x)?[A-Za-z0-9+/=]{600,}/g, m => `[${m.length} characters of data left out]`); if (!t.trim()) return;
+      if (t.length <= PIECE) { units.push({ name: f.name, text: t }); return; }
+      let buf = [], n = 0; const push = () => { if (buf.length) units.push({ name: f.name, text: buf.join('\n'), part: true }); buf = []; n = 0; };
+      t.split('\n').forEach(l => { for (let k = 0; k < l.length || !k; k += PIECE) { const x = l.slice(k, k + PIECE); if (n + x.length > PIECE) push(); buf.push(x); n += x.length + 1; } }); push();
+    });
+    let total = 0; const kept = units.filter(u => { if (total + u.text.length > MOST) { if (!skipped.includes(u.name)) skipped.push(u.name); return false; } total += u.text.length; return true; });
+    const batches = []; kept.forEach(u => { const b = batches[batches.length - 1]; if (b && b.size + u.text.length <= PIECE) { b.units.push(u); b.size += u.text.length; } else batches.push({ units: [u], size: u.text.length }); });
+    return { units: kept, batches, skipped, cost: price(total / 2.5 * 2 + 4000 * batches.length, 9000 * batches.length + 9000) };
+  }
+  // On claude.ai the page asks Claude directly, on the viewer's own plan, so no key is needed
+  let sample = null; if (inClaude) window.claude.use('sample').then(x => { sample = x; if (x) { features.ai = true; if (cur) draw(); } }).catch(() => {});
+  async function askHere(body) {
+    const t = window.ApptoReader.task(body);
+    try {
+      const j = await sample.json(`${t.system}\n\n${t.message}\n\nReply with only one JSON object that follows this JSON Schema:\n${JSON.stringify(t.shape)}`, { modelTier: 'complex', cache: false }), out = window.ApptoReader.clean(body, j);
+      if (out) return { model: 'Claude', usage: { in: 0, out: 0 }, ...out };
+    } catch (e) {
+      const why = { rate_limited: 'You’ve reached your Claude usage limit for now. Press Continue later.', not_granted: 'This page needs your permission to use Claude. Reload it, then choose Allow.', sampling_disabled: 'Claude isn’t available to this page on your account.', refused: 'Claude declined to read this part of the code. Try the files in smaller groups.', prompt_too_large: 'This part is too large. Try the files in smaller groups.', session_expired: 'Sign in to Claude again, then press Continue.' }[e && e.code];
+      if (why) throw new Error(why);
+    }
+    throw new Error('The AI reading couldn’t finish this part. Press Continue to try again.');
+  }
+  async function askAI(body) {
+    if (inClaude) return askHere(body);
+    let r, j; try { r = await fetch('/api/review', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); j = await r.json(); } catch (e) { throw new Error('The connection dropped. Press Continue to carry on from here.'); }
+    if (r.ok && j && !j.error) return j; const why = j && j.error;
+    throw new Error({ signed_out: 'You’ve been signed out. Save this scan, then reload the page and sign in again.', rate_limited: 'The AI reading has reached the limit set in Vercel. Try again later.', bad_key: 'Anthropic refused the key. Check ANTHROPIC_API_KEY in Vercel, then redeploy.', no_credit: 'Your Anthropic account has no credit left. Add some in the Claude Console, then press Continue.', busy: 'Claude is busy just now. Wait a minute, then press Continue.', declined: 'Claude declined to read this part of the code. Try the files in smaller groups.', too_long: 'This part had too much to report at once. Try the files in smaller groups.', too_slow: 'This part took too long. Press Continue to try it again.', not_configured: 'The AI reading isn’t set up. Add ANTHROPIC_API_KEY in Vercel, then redeploy.' }[why] || 'The AI reading couldn’t finish this part. Press Continue to try again.');
+  }
+  // Finds the quoted line. A finding that quotes code that isn't in the project is thrown away.
+  function locate(c, f) {
+    const flat = t => t.replace(/\s+/g, ' ').trim(), q = flat(f.quote || ''); if (q.length < 4) return null;
+    const order = c.files.filter(x => x.name === f.file).concat(c.files.filter(x => x.name !== f.file));
+    for (const key of [q, q.length > 60 ? q.slice(0, 60) : ''].filter(Boolean)) for (const x of order) { const lines = x.text.split(/\r?\n/), hit = lines.findIndex(l => l.includes(f.quote.trim()) || flat(l).includes(key)); if (hit >= 0 && (x.name === f.file || key.length >= 20)) return { file: x.name, line: hit + 1 }; }
+    return null;
+  }
+  async function reading(c) {
+    const a = c.ai, p = a.plan, step = t => { a.busy = t; if (cur === c) draw(); }, still = () => cur === c; a.error = ''; let awake = null;
+    try { awake = await navigator.wakeLock.request('screen'); } catch (e) { /* not offered here */ }
+    try {
+      const known = c.result.findings.map(f => f.title + ' (' + placeOf(f) + ')');
+      for (; a.next < p.batches.length; a.next++) {
+        step(`Reading part ${a.next + 1} of ${p.batches.length}…`);
+        const here = p.batches[a.next].units, names = new Set(here.map(u => u.name)), r = await askAI({ step: 'read', files: here.map(u => ({ name: u.name, text: u.text })), others: c.files.map(f => f.name).filter(n => !names.has(n)), known });
+        a.model = r.model; a.spent += price(r.usage.in, r.usage.out);
+        r.findings.forEach(f => { const x = locate(c, f); if (x) a.found.push({ ...f, file: x.file, line: x.line }); else a.lost++; });
+      }
+      // The second reading goes over the same code in larger groups, with the findings that belong to each
+      if (!a.groups) {
+        const scan = c.result.findings.filter(f => !c.states[f.key] && f.id !== 'app-known-bug'), need = new Set([...a.found.map(f => f.file), ...scan.map(f => f.file)]); a.groups = []; a.checked = 0; a.verdicts = []; a.cleared = 0; a.doubts = []; a.summary = []; a.about = '';
+        let us = p.units.filter(u => need.has(u.name)); if (!us.length) us = p.units.slice(0, 1);
+        us.forEach(u => { const g = a.groups[a.groups.length - 1]; if (g && (g.size + u.text.length <= CHECK)) { g.units.push(u); g.size += u.text.length; } else a.groups.push({ units: [u], size: u.text.length }); });
+        const home = (file, quote) => { const i = a.groups.findIndex(g => g.units.some(u => u.name === file && (!quote || u.text.includes(quote.trim())))); return i >= 0 ? i : a.groups.findIndex(g => g.units.some(u => u.name === file)); };
+        a.groups.forEach((g, i) => { g.found = a.found.filter(f => home(f.file, f.quote) === i); g.scan = scan.filter(f => home(f.file) === i); });
+      }
+      for (; a.checked < a.groups.length; a.checked++) {
+        step(`Checking the findings against the code${a.groups.length > 1 ? ', part ' + (a.checked + 1) + ' of ' + a.groups.length : ''}…`); const g = a.groups[a.checked];
+        const r = await askAI({ step: 'check', files: g.units.map(u => ({ name: u.name, text: u.text })), findings: g.found, scanner: g.scan.map(f => `${f.title}. Harm: ${f.sev}. ${placeOf(f)}${f.note ? '. ' + f.note : ''}`) });
+        a.spent += price(r.usage.in, r.usage.out); if (!a.about) a.about = r.about; a.summary.push(...r.summary);
+        g.found.forEach((f, i) => { const v = r.verdicts.find(x => x.i === i); f.keep = !v || v.keep; f.unsure = !v; if (v && v.sev) f.sev = v.sev; });
+        r.scanner.filter(v => !v.problem && v.reason).forEach(v => { const f = g.scan[v.i]; if (!f) return; if (f.sev === 'critical' || f.sev === 'high') a.doubts.push({ title: f.title, sev: f.sev, reason: v.reason }); else { c.states[f.key] = 'dismissed'; (c.details.reasons = c.details.reasons || {})[f.key] = v.reason; a.cleared++; } });
+      }
+      const d = c.details, keep = a.found.filter(f => f.keep !== false), part = p.skipped.length ? ' These files were not read by the AI: ' + p.skipped.slice(0, 30).join(', ') + (p.skipped.length > 30 ? ' and ' + (p.skipped.length - 30) + ' more' : '') + '.' : '';
+      a.rejected = a.found.length - keep.length;
+      d.findings = d.findings.filter(f => f.by !== 'ai').concat(keep.map(f => ({ by: 'ai', tested: false, app: !c.files.some(x => x.name === f.file && isSol(x)), sev: f.sev, title: f.title, where: f.where || f.file, file: f.file, lines: [f.line], cat: f.cat, note: f.note, why: f.why, fix: f.fix, state: 'Open' })));
+      Object.assign(d, { readBy: a.model, readOnly: true, summary: a.summary.slice(0, 3), readNote: `${a.model}, an AI model made by Anthropic, read the code to look for problems that known patterns miss. It then read the code again and tried to prove each of its own findings wrong. ${a.rejected ? plural(a.rejected, 'finding') + ' did not survive. ' : ''}It did not run the code or try an attack.`, scopeNotes: part ? [part.trim()] : [] });
+      if (!d.about && a.about) d.about = a.about; a.done = true;
+    } catch (e) { a.error = e.message; }
+    a.busy = ''; try { if (awake) await awake.release(); } catch (e) { /* already off */ }
+    if (still()) { draw(); if (c.savedId) store(); }
   }
   function store() {
     const c = cur, big = c.files.reduce((n, f) => n + f.text.length, 0) > 900000, rec = { id: c.savedId || 's' + Date.now().toString(36), at: Date.now(), name: c.details.project || c.name, where: c.where, place: c.place, files: big ? [] : c.files, states: c.states, score: scoreOf(c), counts: countOf(c), lines: c.result.lines + c.result.app.lines, details: cleanDetails(c.details) };
@@ -275,10 +381,10 @@
     e.preventDefault(); const out = $('token-result'), b = e.target.querySelector('.btn'), chain = $('token-chain').value, address = $('token-address').value.trim();
     if (!/^0x[0-9a-fA-F]{40}$/.test(address)) { out.innerHTML = '<p class="error">That isn’t a full contract address. It starts with 0x and has 42 characters.</p>'; return; }
     b.disabled = true; out.innerHTML = '<p class="lead">Reading the blockchain and running the safe tests…</p>';
-    try { const [t, l] = await Promise.all([ask('token', at(chain, address)), ask('live', at(chain, address)).catch(() => null)]); drawToken(t, l && l.isContract ? l : null, chain); } catch (x) { out.innerHTML = `<p class="error">${esc(x.message)}</p>`; }
+    try { const q = at(chain, address), [t, l, h] = await Promise.all([ask('token', q), ask('live', q).catch(() => null), ask('holders', q).catch(() => null)]); drawToken(t, l && l.isContract ? l : null, chain, h); } catch (x) { out.innerHTML = `<p class="error">${esc(x.message)}</p>`; }
     b.disabled = false;
   };
-  function drawToken(t, live, chain) {
+  function drawToken(t, live, chain, holders) {
     const out = $('token-result');
     if (!t.isContract) { out.innerHTML = `<div class="empty"><h3>That address isn’t a contract on ${esc(t.chain)}</h3><p>It may be an ordinary wallet, or a contract on another network. Check the network and try again.</p></div>`; return; }
     const p = t.powers, rows = [], flag = (s, label, value, why) => rows.push([s, label, value, why]), gone = t.renounced, on = k => p[k] && !gone, fns = k => 'Function' + (p[k].length > 1 ? 's' : '') + ': ' + p[k].join(', ');
@@ -291,15 +397,15 @@
     const m = t.market; if (m && m.pairs) { flag(m.liquidity < 10000 ? 'high' : m.liquidity < 100000 ? 'medium' : 'ok', 'Liquidity', money(m.liquidity), m.liquidity < 10000 ? 'Very little. Even a small sale could move the price a lot.' : 'Across ' + plural(m.pairs, 'trading pair') + '. This doesn’t show whether it’s locked.'); flag('info', 'Traded in the last day', money(m.volume), m.created ? 'First pair opened ' + day(m.created) + '.' : ''); } else if (m) flag('high', 'Liquidity', 'No trading pair found', 'DexScreener lists no market for it on ' + t.chain + '.');
     const order = { high: 0, medium: 1, low: 2, ok: 3, info: 4 }, tag = { high: 'Warning', medium: 'Check', low: 'Minor', ok: 'Good', info: 'Fact' }; rows.sort((a, b) => order[a[0]] - order[b[0]]);
     out.innerHTML = `<h2>${esc(t.name || 'Unnamed contract')}${t.symbol ? ' (' + esc(t.symbol) + ')' : ''}</h2><dl class="meta"><div><dt>Network</dt><dd>${esc(t.chain)}</dd></div>${t.supply ? `<div><dt>Total supply</dt><dd>${esc(big(t.supply))}</dd></div>` : ''}<div><dt>Address</dt><dd class="mono">${esc(t.address)}</dd></div></dl>
-      <div class="acts"><button class="btn gold" type="button" data-t="pdf">Token audit (PDF)</button><button class="btn line" type="button" data-t="scan">Open in the scanner</button><a class="btn line" href="${esc(t.explorer)}/token/${esc(t.address)}" target="_blank" rel="noopener">Open in explorer</a>${m && m.url ? `<a class="btn line" href="${esc(m.url)}" target="_blank" rel="noopener">See the market</a>` : ''}</div><p class="note" id="token-say" role="status">To add your own findings and name, open it in the scanner first.</p>
-      <h3 class="sub">Live facts</h3>${rows.map(r => `<div class="power"><strong>${esc(r[1])}</strong><span class="sev ${r[0]}">${tag[r[0]]}</span><p><b>${esc(r[2])}</b>${r[3] ? '<br>' + esc(r[3]) : ''}</p></div>`).join('')}<h3 class="sub">Safe tests</h3>${live ? testsHTML(live) : '<p class="note">The tests couldn’t run just now. Try again in a minute.</p>'}
-      <p class="note">This doesn’t test whether holders can sell on an exchange, show who holds the most tokens, or prove that the token is honest.${m ? ' Market data comes from DexScreener.' : ''}</p>`;
+      <div class="acts"><button class="btn gold" type="button" data-t="pdf">Token audit (PDF)</button><button class="btn line" type="button" data-t="scan">Open in the scanner</button><a class="btn line" href="${esc(t.explorer)}/token/${esc(t.address)}" target="_blank" rel="noopener">Open in explorer</a>${m && m.url ? `<a class="btn line" href="${esc(m.url)}" target="_blank" rel="noopener">See the market</a>` : ''}</div><p class="note" id="token-say" role="status">${features.ai ? 'For the full AI reading, or to add your own findings and name, open it in the scanner first.' : 'To add your own findings and name, open it in the scanner first.'}</p>
+      <h3 class="sub">Live facts</h3>${rows.map(r => `<div class="power"><strong>${esc(r[1])}</strong><span class="sev ${r[0]}">${tag[r[0]]}</span><p><b>${esc(r[2])}</b>${r[3] ? '<br>' + esc(r[3]) : ''}</p></div>`).join('')}${holders ? `<h3 class="sub">Largest holders</h3>${holders.list.slice(0, 8).map(h => `<div class="power"><strong class="mono">${esc(h.address.slice(0, 8) + '…' + h.address.slice(-6))}</strong><span class="sev ${h.contract || h.locked || h.share < .05 ? 'info' : 'medium'}">${(h.share * 100).toFixed(1)}%</span><p>${h.contract ? 'Contract' : 'Ordinary wallet'}${h.locked ? ', marked as locked' : ''}${h.tag ? ', ' + esc(h.tag) : ''}</p></div>`).join('')}` : ''}<h3 class="sub">Safe tests</h3>${live ? testsHTML(live) : '<p class="note">The tests couldn’t run just now. Try again in a minute.</p>'}
+      <p class="note">This doesn’t test whether holders can sell on an exchange, ${holders ? '' : 'show who holds the most tokens, '}or prove that the token is honest.${m ? ' Market data comes from DexScreener.' : ''}${holders ? ' Holder data comes from ' + esc(holders.by) + '.' : ''}</p>`;
     const note = x => { $('token-say').textContent = x; }, empty = { findings: [], contracts: [], imports: [], lines: 0, compiler: '' };
     out.querySelectorAll('[data-t]').forEach(b => { b.onclick = async () => {
       b.disabled = true; note('Finding the published source code…'); let s = null; try { s = await ask('source', at(chain, t.address)); } catch (x) { if (x.why !== 'not_verified') { note(x.message); b.disabled = false; return; } }
       b.disabled = false;
       if (b.dataset.t === 'scan') { if (!s) { note('The source code isn’t published, so there’s nothing to open in the scanner. You can still make the PDF from the live facts.'); return; } open(s.files, { name: t.name || s.name, where: t.chain + ' ' + t.address, place: { chain, address: t.address }, source: s, token: t, live, info: s.usedImplementation ? 'This address is a proxy. The scan covers the code it currently points to, at ' + s.proxy + '.' : '' }, note); return; }
-      const files = s ? s.files : [], c = { files, result: s ? examine(files) : { ...empty, app: A.scan([], AL) }, states: {}, name: t.name || (s && s.name) || 'Token', place: { chain, address: t.address }, source: s, token: t, live, deps: null, repo: null, details: cleanDetails({ symbol: t.symbol, network: t.chain }) };
+      const files = s ? s.files : [], c = { files, result: s ? examine(files) : { ...empty, app: A.scan([], AL) }, states: {}, name: t.name || (s && s.name) || 'Token', place: { chain, address: t.address }, source: s, token: t, live, deps: null, repo: null, details: cleanDetails({ symbol: t.symbol, network: t.chain }) }; addHolders(c, holders);
       await pdf(c, 'token', b, note);
     }; });
   }
@@ -370,5 +476,5 @@
     if (el) el.scrollIntoView(); else if (ev) { scrollTo(0, 0); const h = view.querySelector('h1'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
   }
   addEventListener('hashchange', move); move();
-  if (!inClaude && /^https?:$/.test(location.protocol)) fetch('/api/team?file=status').then(r => (r.ok ? r.json() : null)).then(j => { if (j && j.live) { features = { live: true, ai: !!j.ai, publish: !!j.publish }; $('leave').hidden = false; if (cur) draw(); if (location.hash === '#website') drawSite(); } }).catch(() => {});
+  if (!inClaude && /^https?:$/.test(location.protocol)) fetch('/api/team?file=status').then(r => (r.ok ? r.json() : null)).then(j => { if (j && j.live) { features = { live: true, ai: !!j.ai, publish: !!j.publish, model: j.model || '' }; $('leave').hidden = false; if (cur) draw(); if (location.hash === '#website') drawSite(); } }).catch(() => {});
 })();

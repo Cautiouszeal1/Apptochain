@@ -21,10 +21,25 @@ If you change a setting later, redeploy. A new password signs everyone out.
 1. Open `/team` and sign in.
 2. Paste code, choose files, enter a public GitHub project, or enter a contract address.
 3. Read the results. Mark what is fixed and what is not a problem.
-4. Open **Your review**. Add the client, your name, and any problems and tests of your own.
-5. Press **Token audit (PDF)** or **Full audit (PDF)**.
+4. Press **Full AI reading**, if it is set up (see below). It adds the problems that the scanner can't see.
+5. Open **Your review**. Add the client and the independence statement. Remove any AI finding that you disagree with.
+6. Press **Token audit (PDF)** or **Full audit (PDF)**.
 
-A report without a reviewer says "Checked by the Apptochain scanner" on its cover. Enter a reviewer only when that person has really read the code. Record only tests that you really ran.
+The cover says how the work was done: "Checked by the Apptochain scanner", "Read by the Apptochain security team using AI", or "Reviewed by" and a name. Enter a reviewer only when that person has really read the code. Record only tests that you really ran.
+
+## The full AI reading
+
+The scanner finds known patterns. The AI reading goes further. Claude reads every file, reports problems with the exact line, and then reads the code a second time to try to prove each finding wrong. A finding that quotes code that isn't in the project is thrown away. The reasons for dismissed scanner results go into the PDF.
+
+It does not run the code and does not try attacks. The report says so.
+
+To switch it on, add this in Vercel under Environment Variables, then redeploy:
+
+| Name | Value |
+| --- | --- |
+| `ANTHROPIC_API_KEY` | Your own key from the Claude Console (platform.claude.com). Every reading is charged to it, so set a monthly spending limit there |
+
+The page shows a cost estimate before it starts. Optional settings: `AI_MODEL` (default `claude-opus-5-5`; `claude-sonnet-5-5` costs about half), `AI_PER_HOUR` (requests for each person, default 60), `AI_PER_DAY` (default 300), and `AI_REVIEW` set to `off` to switch it off. A project of 16 files uses about 8 requests.
 
 ## Publish an audit
 
@@ -54,9 +69,7 @@ The site’s address is `www.apptochain.online`. If it changes, replace it near 
 | Name | What it does |
 | --- | --- |
 | `ETHERSCAN_API_KEY` | Tries Etherscan when Sourcify has no source code for a contract |
-| `ANTHROPIC_API_KEY` and `AI_REVIEW` = `on` | Adds an "AI second look" button for contracts. Each use is charged to your key |
-| `AI_PER_HOUR`, `AI_PER_DAY` | Limits for the AI button. The defaults are 5 for each person and 100 in total |
-| `AI_MODEL` | The default is `claude-sonnet-5-5` |
+| `ANTHROPIC_API_KEY` | Adds the full AI reading, explained above |
 
 Limits are kept in memory, so treat them as approximate. Set a spending limit on the AI key as well.
 
@@ -69,10 +82,12 @@ Never put a password or key in the code.
 | Public blockchain nodes | Token facts and read-only tests. Nothing is sent or signed |
 | Sourcify | Published source code, and whether it matches the blockchain |
 | DexScreener | Trading pairs and liquidity |
+| GoPlus | The largest holders of a token, and whether they are marked as locked |
+| Anthropic | The full AI reading, only when you start it |
 | GitHub | Downloading a public project to scan |
 | OSV.dev | Known problems in exact package versions |
 
-Code that you paste or upload stays in your browser, unless you press the AI button.
+Code that you paste or upload stays in your browser, unless you start the AI reading.
 
 ## Files
 

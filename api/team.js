@@ -3,7 +3,7 @@
 const fs = require('fs'), path = require('path');
 const { ready, session, isTeam, cookie, same, tooMany, fromThisSite, readBody } = require('./_shared');
 
-const FILES = { 'tool.css': 'text/css', 'pdf.js': 'text/javascript', 'engine.js': 'text/javascript', 'library.js': 'text/javascript', 'appscan.js': 'text/javascript', 'applibrary.js': 'text/javascript', 'examples.js': 'text/javascript', 'report.js': 'text/javascript', 'app.js': 'text/javascript' };
+const FILES = { 'tool.css': 'text/css', 'pdf.js': 'text/javascript', 'engine.js': 'text/javascript', 'library.js': 'text/javascript', 'appscan.js': 'text/javascript', 'applibrary.js': 'text/javascript', 'examples.js': 'text/javascript', 'report.js': 'text/javascript', 'reader.js': 'text/javascript', 'app.js': 'text/javascript' };
 const read = f => fs.readFileSync(path.join(__dirname, '_tool', f), 'utf8');
 
 const door = message => `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Apptochain team</title><style>
@@ -28,7 +28,7 @@ module.exports = async (req, res) => {
     res.setHeader('Set-Cookie', cookie(session())); res.setHeader('Location', '/team'); return res.status(303).end();
   }
   if (req.method !== 'GET') return res.status(405).end();
-  if (file === 'status') return isTeam(req) ? res.status(200).json({ live: true, ai: !!(process.env.ANTHROPIC_API_KEY && process.env.AI_REVIEW === 'on'), publish: !!(process.env.GITHUB_TOKEN && process.env.GITHUB_REPO) }) : res.status(401).json({ error: 'signed_out' });
+  if (file === 'status') return isTeam(req) ? res.status(200).json({ live: true, ai: !!process.env.ANTHROPIC_API_KEY && process.env.AI_REVIEW !== 'off', model: process.env.AI_MODEL || 'claude-opus-5-5', publish: !!(process.env.GITHUB_TOKEN && process.env.GITHUB_REPO) }) : res.status(401).json({ error: 'signed_out' });
   if (file) {
     if (!isTeam(req)) return res.status(401).end();
     if (!Object.hasOwn(FILES, file)) return res.status(404).end();
