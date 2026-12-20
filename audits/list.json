@@ -453,5 +453,96 @@
     "kind": "Security review",
     "date": "2026-12-20",
     "network": "Ethereum"
+  },
+  {
+    "file": "dYdX-DYDX-Token-Review-2026-12-20.pdf",
+    "name": "dYdX DYDX Token",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "Gnosis-GNO-Review-2026-12-20.pdf",
+    "name": "Gnosis GNO",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "Aragon-ANT-Review-2026-12-20.pdf",
+    "name": "Aragon ANT",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "Reserve-Rights-RSR-Review-2026-12-20.pdf",
+    "name": "Reserve Rights RSR",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "Morpho-MORPHO-Review-2026-12-20.pdf",
+    "name": "Morpho MORPHO",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "Coinbase-cbETH-Review-2026-12-20.pdf",
+    "name": "Coinbase cbETH",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "Stader-ETHx-Review-2026-12-20.pdf",
+    "name": "Stader ETHx",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "The-Sandbox-SAND-Review-2026-12-20.pdf",
+    "name": "The Sandbox SAND",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "Enjin-Coin-ENJ-Review-2026-12-20.pdf",
+    "name": "Enjin Coin ENJ",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "Pendle-PENDLE-Review-2026-12-20.pdf",
+    "name": "Pendle PENDLE",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "EigenLayer-EIGEN-Review-2026-12-20.pdf",
+    "name": "EigenLayer EIGEN",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "EigenLayer-bEIGEN-Review-2026-12-20.pdf",
+    "name": "EigenLayer bEIGEN",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "Angle-ANGLE-Review-2026-12-20.pdf",
+    "name": "Angle ANGLE",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
   }
 ]
