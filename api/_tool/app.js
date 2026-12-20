@@ -229,7 +229,7 @@
       <details class="add"><summary>Add a test</summary><form class="sheet" id="add-test"><div class="full"><label for="t-name">What did you test?</label><input id="t-name" maxlength="200"></div><div><label for="t-result">Result</label><select id="t-result"><option>Passed</option><option>Failed</option><option>Not run</option></select></div><div><label for="t-note">Note</label><input id="t-note" maxlength="300" placeholder="Optional"></div><div class="full"><button class="btn" data-tadd>Add test</button></div></form></details>`;
   }
 
-  const signLine = c => (c.details.readBy ? 'The PDF will say it was read by the Apptochain security team using AI.' : 'The PDF will say “Checked by the Apptochain scanner” until you run the full AI reading or add a reviewer under Your review.');
+  const signLine = c => (c.details.readBy ? 'The PDF will say it was read by the Apptochain security team. The method section says that AI was used.' : 'The PDF will say “Checked by the Apptochain scanner” until you run the full AI reading or add a reviewer under Your review.');
   const isToken = c => { const m = R.mainOf(c.result.contracts); return !!(m && m.traits.token) || !!(c.token && c.token.supply); };
   function draw() {
     const out = $('result'); if (!cur) { out.innerHTML = ''; return; }

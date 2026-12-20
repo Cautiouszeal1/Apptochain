@@ -25,7 +25,7 @@ If you change a setting later, redeploy. A new password signs everyone out.
 5. Open **Your review**. Add the client and the independence statement. Remove any AI finding that you disagree with.
 6. Press **Token audit (PDF)** or **Full audit (PDF)**.
 
-The cover says how the work was done: "Checked by the Apptochain scanner", "Read by the Apptochain security team using AI", or "Reviewed by" and a name. Enter a reviewer only when that person has really read the code. Record only tests that you really ran.
+The cover says how the work was done: "Checked by the Apptochain scanner", "Read by the Apptochain security team", or "Reviewed by" and a name. Enter a reviewer only when that person has really read the code. Record only tests that you really ran.
 
 ## The full AI reading
 
