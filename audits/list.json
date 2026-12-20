@@ -320,5 +320,138 @@
     "kind": "Security review",
     "date": "2026-12-20",
     "network": "Ethereum"
+  },
+  {
+    "file": "Venus-XVS-Review-2026-12-20.pdf",
+    "name": "Venus XVS",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "BNB Chain"
+  },
+  {
+    "file": "Gitcoin-GTC-Review-2026-12-20.pdf",
+    "name": "Gitcoin GTC",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "Radicle-RAD-Review-2026-12-20.pdf",
+    "name": "Radicle RAD",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "Push-Protocol-PUSH-Review-2026-12-20.pdf",
+    "name": "Push Protocol PUSH",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "Fei-Protocol-TRIBE-Review-2026-12-20.pdf",
+    "name": "Fei Protocol TRIBE",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "Arbitrum-ARB-Review-2026-12-20.pdf",
+    "name": "Arbitrum ARB",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Arbitrum"
+  },
+  {
+    "file": "Mantle-MNT-Review-2026-12-20.pdf",
+    "name": "Mantle MNT",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "Livepeer-LPT-Review-2026-12-20.pdf",
+    "name": "Livepeer LPT",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "Safe-Token-Review-2026-12-20.pdf",
+    "name": "Safe SAFE Token",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "Frax-Ether-frxETH-Review-2026-12-20.pdf",
+    "name": "Frax Ether frxETH",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "Frax-Staked-Ether-sfrxETH-Review-2026-12-20.pdf",
+    "name": "Frax Staked Ether sfrxETH",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "GMX-Token-Review-2026-12-20.pdf",
+    "name": "GMX Token",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Arbitrum"
+  },
+  {
+    "file": "Olympus-OHM-Review-2026-12-20.pdf",
+    "name": "Olympus OHM",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "Alchemix-ALCX-Review-2026-12-20.pdf",
+    "name": "Alchemix ALCX",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "Rocket-Pool-RPL-Review-2026-12-20.pdf",
+    "name": "Rocket Pool RPL",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "Trader-Joe-JOE-Review-2026-12-20.pdf",
+    "name": "Trader Joe JOE",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Avalanche"
+  },
+  {
+    "file": "Liquity-LUSD-Review-2026-12-20.pdf",
+    "name": "Liquity LUSD",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "Liquity-LQTY-Staking-Review-2026-12-20.pdf",
+    "name": "Liquity LQTY Staking",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "Wrapped-Bitcoin-WBTC-Review-2026-12-20.pdf",
+    "name": "Wrapped Bitcoin WBTC",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
   }
 ]
