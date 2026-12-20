@@ -58,7 +58,7 @@
     data.fp = files.length ? await fingerprint(files) : '';
     const stamp = new Date(now).toISOString().slice(0, 10).replace(/-/g, ''), tag = (symbol || name).normalize('NFD').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 10) || 'PROJECT', version = det.version || '1.0';
     const ref = `APT-${tag}-${stamp}-${(data.fp || (live && live.codeHash) || '0000').slice(0, 4).toUpperCase()}`;
-    const title = det.openReview ? 'Open-Source Security Review' : (det.teamNote ? 'Internal ' : '') + (full ? 'Security Audit Report' : 'Token Security Audit'), TEAM = 'Apptochain Security Auditing Team', mark = reviewed ? 'Reviewed report' : day(now), network = chain ? chain.chain : det.network || '', address = chain ? chain.address : (proof && proof.address) || '';
+    const title = det.openReview ? 'Security Review' : (det.teamNote ? 'Internal ' : '') + (full ? 'Security Audit Report' : 'Token Security Audit'), TEAM = 'Apptochain Security Auditing Team', mark = reviewed ? 'Reviewed report' : day(now), network = chain ? chain.chain : det.network || '', address = chain ? chain.address : (proof && proof.address) || '';
     const explorer = chain ? chain.explorer : '';
 
     const tied = /\bconnected to\b|not independent|share an owner|same owner/i.test(det.independence || '');

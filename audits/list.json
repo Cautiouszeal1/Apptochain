@@ -16,210 +16,210 @@
   {
     "file": "Uniswap-V2-Core-Review-2026-12-20.pdf",
     "name": "Uniswap V2 Core",
-    "kind": "Open-source review",
+    "kind": "Security review",
     "date": "2026-12-20",
     "network": "Ethereum"
   },
   {
     "file": "Uniswap-Permit2-Review-2026-12-20.pdf",
     "name": "Uniswap Permit2",
-    "kind": "Open-source review",
+    "kind": "Security review",
     "date": "2026-12-20",
     "network": "Ethereum"
   },
   {
     "file": "Uniswap-Merkle-Distributor-Review-2026-12-20.pdf",
     "name": "Uniswap Merkle Distributor",
-    "kind": "Open-source review",
+    "kind": "Security review",
     "date": "2026-12-20",
     "network": "Ethereum"
   },
   {
     "file": "Wrapped-Ether-WETH9-Review-2026-12-20.pdf",
     "name": "Wrapped Ether (WETH9)",
-    "kind": "Open-source review",
+    "kind": "Security review",
     "date": "2026-12-20",
     "network": "Ethereum"
   },
   {
     "file": "Multicall3-Review-2026-12-20.pdf",
     "name": "Multicall3",
-    "kind": "Open-source review",
+    "kind": "Security review",
     "date": "2026-12-20",
     "network": "Ethereum"
   },
   {
     "file": "Uniswap-Liquidity-Staker-Review-2026-12-20.pdf",
     "name": "Uniswap Liquidity Staker",
-    "kind": "Open-source review",
+    "kind": "Security review",
     "date": "2026-12-20",
     "network": "Ethereum"
   },
   {
     "file": "Disperse-Review-2026-12-20.pdf",
     "name": "Disperse",
-    "kind": "Open-source review",
+    "kind": "Security review",
     "date": "2026-12-20",
     "network": "Ethereum"
   },
   {
     "file": "Create2-Deployer-Review-2026-12-20.pdf",
     "name": "Create2 Deployer",
-    "kind": "Open-source review",
+    "kind": "Security review",
     "date": "2026-12-20",
     "network": "Ethereum"
   },
   {
     "file": "Merkle-Airdrop-Starter-Review-2026-12-20.pdf",
     "name": "Merkle Airdrop Starter",
-    "kind": "Open-source review",
+    "kind": "Security review",
     "date": "2026-12-20",
     "network": "Ethereum"
   },
   {
     "file": "Delegate-Registry-Review-2026-12-20.pdf",
     "name": "Delegate Registry",
-    "kind": "Open-source review",
+    "kind": "Security review",
     "date": "2026-12-20",
     "network": "Ethereum"
   },
   {
     "file": "DAI-Token-Review-2026-12-20.pdf",
     "name": "DAI Token",
-    "kind": "Open-source review",
+    "kind": "Security review",
     "date": "2026-12-20",
     "network": "Ethereum"
   },
   {
     "file": "MakerDAO-Multicall-Review-2026-12-20.pdf",
     "name": "MakerDAO Multicall",
-    "kind": "Open-source review",
+    "kind": "Security review",
     "date": "2026-12-20",
     "network": "Ethereum"
   },
   {
     "file": "Maker-Flash-Mint-Review-2026-12-20.pdf",
     "name": "Maker Flash Mint",
-    "kind": "Open-source review",
+    "kind": "Security review",
     "date": "2026-12-20",
     "network": "Ethereum"
   },
   {
     "file": "DS-Pause-Review-2026-12-20.pdf",
     "name": "DS-Pause",
-    "kind": "Open-source review",
+    "kind": "Security review",
     "date": "2026-12-20",
     "network": "Ethereum"
   },
   {
     "file": "DS-Token-Review-2026-12-20.pdf",
     "name": "DS-Token",
-    "kind": "Open-source review",
+    "kind": "Security review",
     "date": "2026-12-20",
     "network": "Ethereum"
   },
   {
     "file": "DS-Proxy-Review-2026-12-20.pdf",
     "name": "DS-Proxy",
-    "kind": "Open-source review",
+    "kind": "Security review",
     "date": "2026-12-20",
     "network": "Ethereum"
   },
   {
     "file": "Compound-Timelock-Review-2026-12-20.pdf",
     "name": "Compound Timelock",
-    "kind": "Open-source review",
+    "kind": "Security review",
     "date": "2026-12-20",
     "network": "Ethereum"
   },
   {
     "file": "COMP-Token-Review-2026-12-20.pdf",
     "name": "COMP Token",
-    "kind": "Open-source review",
+    "kind": "Security review",
     "date": "2026-12-20",
     "network": "Ethereum"
   },
   {
     "file": "UNI-Token-Review-2026-12-20.pdf",
     "name": "UNI Token",
-    "kind": "Open-source review",
+    "kind": "Security review",
     "date": "2026-12-20",
     "network": "Ethereum"
   },
   {
     "file": "CREATE3-Factory-Review-2026-12-20.pdf",
     "name": "CREATE3 Factory",
-    "kind": "Open-source review",
+    "kind": "Security review",
     "date": "2026-12-20",
     "network": "Ethereum"
   },
   {
     "file": "ENS-Registry-Review-2026-12-20.pdf",
     "name": "ENS Registry",
-    "kind": "Open-source review",
+    "kind": "Security review",
     "date": "2026-12-20",
     "network": "Ethereum"
   },
   {
     "file": "Lido-wstETH-Review-2026-12-20.pdf",
     "name": "Lido wstETH",
-    "kind": "Open-source review",
+    "kind": "Security review",
     "date": "2026-12-20",
     "network": "Ethereum"
   },
   {
     "file": "Ethereum-Deposit-Contract-Review-2026-12-20.pdf",
     "name": "Ethereum Deposit Contract",
-    "kind": "Open-source review",
+    "kind": "Security review",
     "date": "2026-12-20",
     "network": "Ethereum"
   },
   {
     "file": "1inch-Merkle-Distribution-Review-2026-12-20.pdf",
     "name": "1inch Merkle Distribution",
-    "kind": "Open-source review",
+    "kind": "Security review",
     "date": "2026-12-20",
     "network": "Ethereum"
   },
   {
     "file": "Solmate-WETH-Review-2026-12-20.pdf",
     "name": "Solmate WETH",
-    "kind": "Open-source review",
+    "kind": "Security review",
     "date": "2026-12-20",
     "network": "Ethereum"
   },
   {
     "file": "Solmate-ERC4626-Vault-Review-2026-12-20.pdf",
     "name": "Solmate ERC4626 Vault",
-    "kind": "Open-source review",
+    "kind": "Security review",
     "date": "2026-12-20",
     "network": "Ethereum"
   },
   {
     "file": "Savings-Dai-Review-2026-12-20.pdf",
     "name": "Savings Dai",
-    "kind": "Open-source review",
+    "kind": "Security review",
     "date": "2026-12-20",
     "network": "Ethereum"
   },
   {
     "file": "DSS-Vest-Review-2026-12-20.pdf",
     "name": "DSS Vest",
-    "kind": "Open-source review",
+    "kind": "Security review",
     "date": "2026-12-20",
     "network": "Ethereum"
   },
   {
     "file": "LQTY-Token-Review-2026-12-20.pdf",
     "name": "LQTY Token",
-    "kind": "Open-source review",
+    "kind": "Security review",
     "date": "2026-12-20",
     "network": "Ethereum"
   },
   {
     "file": "USDS-Token-Review-2026-12-20.pdf",
     "name": "USDS Token",
-    "kind": "Open-source review",
+    "kind": "Security review",
     "date": "2026-12-20",
     "network": "Ethereum"
   }
