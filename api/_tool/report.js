@@ -58,7 +58,7 @@
     data.fp = files.length ? await fingerprint(files) : '';
     const stamp = new Date(now).toISOString().slice(0, 10).replace(/-/g, ''), tag = (symbol || name).normalize('NFD').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 10) || 'PROJECT', version = det.version || '1.0';
     const ref = `APT-${tag}-${stamp}-${(data.fp || (live && live.codeHash) || '0000').slice(0, 4).toUpperCase()}`;
-    const title = full ? 'Security Audit Report' : 'Token Security Audit', TEAM = 'Apptochain Security Auditing Team', mark = reviewed ? 'Reviewed report' : day(now), network = chain ? chain.chain : det.network || '', address = chain ? chain.address : (proof && proof.address) || '';
+    const title = (det.teamNote ? 'Internal ' : '') + (full ? 'Security Audit Report' : 'Token Security Audit'), TEAM = 'Apptochain Security Auditing Team', mark = reviewed ? 'Reviewed report' : day(now), network = chain ? chain.chain : det.network || '', address = chain ? chain.address : (proof && proof.address) || '';
     const explorer = chain ? chain.explorer : '';
 
     const tied = /\bconnected to\b|not independent|share an owner|same owner/i.test(det.independence || '');
@@ -90,7 +90,7 @@
     const loc = !files.length ? 'None. The source code is not published' : files.length === 1 ? files[0].name : many(files.length, 'file');
     d.facts([['Project', name + (symbol ? ' / ' + symbol : '')], ['Prepared by', TEAM], ['Prepared for', det.client || 'Not stated'], ['Report reference', ref], ['Version and date', version + ', ' + day(now)],
       network && ['Network', network], address && ['Contract address', [m(address)]], ['Code examined', loc + (data.repo ? ' from the GitHub project ' + data.repo.repo.split('/').pop() : '')], data.repo && data.repo.commit && ['Project version (commit)', [m(data.repo.commit)]],
-      files.length && ['Code fingerprint (SHA-256)', [m(data.fp)]], reviewed ? ['Reviewer', det.reviewer + (det.reviewDate ? ', ' + day(det.reviewDate) : '')] : ai ? [onlyRead ? 'Read by' : 'Read and tested by', 'Apptochain security team, using ' + ai] : ['Checked by', 'The Apptochain scanner'], ['Independence', det.independence || 'Not stated'], ['Changes in this version', det.changes || (version === '1.0' ? 'First version' : 'Not stated')]]);
+      files.length && ['Code fingerprint (SHA-256)', [m(data.fp)]], reviewed ? ['Reviewer', det.reviewer + (det.reviewDate ? ', ' + day(det.reviewDate) : '')] : ai ? [onlyRead ? 'Read by' : 'Read and tested by', 'Apptochain security team, using ' + ai] : ['Checked by', 'The Apptochain scanner'], !det.teamNote && det.independence && det.independence !== 'Not stated' && ['Independence', det.independence], ['Changes in this version', det.changes || (version === '1.0' ? 'First version' : 'Not stated')]]);
     d.para(reviewed ? 'The reviewer’s name, date and independence statement were entered by the person who prepared this report. Apptochain’s software can’t confirm them.' : ai && onlyRead ? 'The team’s scanner checked the code first. An AI model then read it and checked its own findings against the code a second time. The problems it found were not tried out on a running copy. AI can make mistakes. Have a qualified person review this report before relying on it for a launch, a listing or an investment.' : ai ? 'The team’s scanner checked the code first. An AI model then read it and tried ' + (typed.some(f => f.tested === false) ? 'most' : 'all') + ' of its findings on a private copy. AI can make mistakes. Have a qualified person review this report before relying on it for a launch, a listing or an investment.' : 'This report was written by software from the checks listed inside it. Have a qualified person review it before relying on it for a launch, a listing or an investment.', { color: P.SOFT });
 
     /* ---------- 1 Summary ---------- */
@@ -116,6 +116,7 @@
     /* ---------- 2 About ---------- */
     H('About Apptochain');
     d.para('Apptochain reviews smart contracts and the websites and servers around them. Each report combines our own code scanner with reading and testing, and says how that was done. We never ask for a recovery phrase, a private key or access to a wallet.');
+    if (det.teamNote) d.para(det.teamNote);
     d.para([{ t: 'Contact: ' }, { t: SITE, u: SITE }]);
 
     /* ---------- 3 Project ---------- */
