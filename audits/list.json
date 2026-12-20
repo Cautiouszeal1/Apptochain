@@ -47,5 +47,40 @@
     "kind": "Open-source review",
     "date": "2026-12-20",
     "network": "Ethereum"
+  },
+  {
+    "file": "Uniswap-Liquidity-Staker-Review-2026-12-20.pdf",
+    "name": "Uniswap Liquidity Staker",
+    "kind": "Open-source review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "Disperse-Review-2026-12-20.pdf",
+    "name": "Disperse",
+    "kind": "Open-source review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "Create2-Deployer-Review-2026-12-20.pdf",
+    "name": "Create2 Deployer",
+    "kind": "Open-source review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "Merkle-Airdrop-Starter-Review-2026-12-20.pdf",
+    "name": "Merkle Airdrop Starter",
+    "kind": "Open-source review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "Delegate-Registry-Review-2026-12-20.pdf",
+    "name": "Delegate Registry",
+    "kind": "Open-source review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
   }
 ]
