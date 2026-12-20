@@ -222,5 +222,103 @@
     "kind": "Security review",
     "date": "2026-12-20",
     "network": "Ethereum"
+  },
+  {
+    "file": "AAVE-Token-Review-2026-12-20.pdf",
+    "name": "AAVE Token",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "Decentraland-MANA-Review-2026-12-20.pdf",
+    "name": "Decentraland MANA",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "BAT-Token-Review-2026-12-20.pdf",
+    "name": "Basic Attention Token (BAT)",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "Ampleforth-AMPL-Review-2026-12-20.pdf",
+    "name": "Ampleforth AMPL",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "Convex-CVX-Review-2026-12-20.pdf",
+    "name": "Convex CVX",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "SUSHI-Token-Review-2026-12-20.pdf",
+    "name": "SUSHI Token",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "SushiSwap-MasterChef-Review-2026-12-20.pdf",
+    "name": "SushiSwap MasterChef",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "Trader-Joe-xJOE-Bar-Review-2026-12-20.pdf",
+    "name": "Trader Joe xJOE Bar",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Avalanche"
+  },
+  {
+    "file": "The-Graph-GRT-Review-2026-12-20.pdf",
+    "name": "The Graph GRT",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "Rocket-Pool-rETH-Review-2026-12-20.pdf",
+    "name": "Rocket Pool rETH",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "Worldcoin-WLD-Review-2026-12-20.pdf",
+    "name": "Worldcoin WLD",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "USDC-Token-Review-2026-12-20.pdf",
+    "name": "USDC Token",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "Chainlink-LINK-Review-2026-12-20.pdf",
+    "name": "Chainlink LINK",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "Ocean-Protocol-OCEAN-Review-2026-12-20.pdf",
+    "name": "Ocean Protocol OCEAN",
+    "kind": "Security review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
   }
 ]
