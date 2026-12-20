@@ -28,7 +28,13 @@ const TELEGRAM = 'apptochain';
   function draw(q) {
     $('audits').classList.toggle('bare', !audits.length);
     const box = $('list'), want = (q || '').trim().toLowerCase(), hit = audits.filter(a => !want || (a.name + ' ' + a.address + ' ' + a.kind + ' ' + a.network).toLowerCase().includes(want)); box.textContent = '';
-    if (hit.length) { const ul = el('ul', 'shelf'); hit.forEach(a => ul.append(item(a))); box.append(ul); return; }
+    const shelf = rows => { const ul = el('ul', 'shelf'); rows.forEach(a => ul.append(item(a))); box.append(ul); }, open = a => /^open-source review$/i.test(a.kind);
+    if (hit.length) {
+      const asked = hit.filter(a => !open(a)), own = hit.filter(open); if (asked.length) shelf(asked);
+      // Projects that never asked us are kept apart, so nobody takes them for clients
+      if (own.length) { const h = el('div', 'own'); h.append(el('h3', '', 'Open-source reviews'), el('p', 'soft', 'We chose these well-known projects and checked their public code ourselves. They are not our clients. They did not ask for, pay for or approve these reviews.')); box.append(h); shelf(own); }
+      return;
+    }
     if (want) { box.append(el('p', '', 'No published audit matches that. Check the spelling, or ask us on Telegram.')); return; }
     const none = el('div', 'none'), words = el('div'); none.append(el('div', 'cover'), words);
     words.append(el('h3', '', 'No audits published yet'), el('p', '', 'When a client agrees to share their report, the full PDF appears here for anyone to read.')); box.append(none);

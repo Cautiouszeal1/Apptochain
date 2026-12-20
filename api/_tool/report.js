@@ -43,7 +43,7 @@
 
   async function build(data) {
     const full = data.kind === 'full', now = data.now || Date.now(), det = data.details || {}, res = data.result, files = data.files, live = data.live || null, chain = data.token || null, proof = data.proof || null, app = full ? data.app || null : null, deps = full ? data.deps || null : null;
-    const sol = files.filter(f => /\.sol$/i.test(f.name) || !/\.\w+$/.test(f.name)), main = (det.mainContract && res.contracts.find(c => c.name === det.mainContract)) || mainOf(res.contracts), tr = main ? main.traits : null, isToken = !!(tr && tr.token) || !!(chain && chain.supply);
+    const sol = files.filter(f => /\.sol$/i.test(f.name) || !/\.\w+$/.test(f.name)), main = (det.mainContract && res.contracts.find(c => c.name === det.mainContract)) || mainOf(res.contracts), tr = main ? main.traits : null, isToken = !det.openReview && (!!(tr && tr.token) || !!(chain && chain.supply));
     const manual = (det.findings || []).filter(f => f && f.title), reviewed = !!det.reviewer, ai = !reviewed && det.readBy ? det.readBy : '', onlyRead = !!det.readOnly, holders = data.holders || null, name = det.project || data.name || 'Untitled project', symbol = (chain && chain.symbol) || det.symbol || '';
     const lib = data.library, stateName = { fixed: 'Fixed', dismissed: 'Not a problem', accepted: 'Accepted' };
     // One register for everything found, worst first
@@ -58,7 +58,7 @@
     data.fp = files.length ? await fingerprint(files) : '';
     const stamp = new Date(now).toISOString().slice(0, 10).replace(/-/g, ''), tag = (symbol || name).normalize('NFD').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 10) || 'PROJECT', version = det.version || '1.0';
     const ref = `APT-${tag}-${stamp}-${(data.fp || (live && live.codeHash) || '0000').slice(0, 4).toUpperCase()}`;
-    const title = (det.teamNote ? 'Internal ' : '') + (full ? 'Security Audit Report' : 'Token Security Audit'), TEAM = 'Apptochain Security Auditing Team', mark = reviewed ? 'Reviewed report' : day(now), network = chain ? chain.chain : det.network || '', address = chain ? chain.address : (proof && proof.address) || '';
+    const title = det.openReview ? 'Open-Source Security Review' : (det.teamNote ? 'Internal ' : '') + (full ? 'Security Audit Report' : 'Token Security Audit'), TEAM = 'Apptochain Security Auditing Team', mark = reviewed ? 'Reviewed report' : day(now), network = chain ? chain.chain : det.network || '', address = chain ? chain.address : (proof && proof.address) || '';
     const explorer = chain ? chain.explorer : '';
 
     const tied = /\bconnected to\b|not independent|share an owner|same owner/i.test(det.independence || '');
@@ -74,12 +74,12 @@
     P.wrap([b(name + (symbol && !name.toUpperCase().includes(symbol.toUpperCase()) ? ' (' + symbol + ')' : ''))], 500, big).slice(0, 3).forEach(l => { d.drawLine(l, 48, y); y += big * 1.12; });
     d.text(title, 48, y + 4, { size: 22 }); y += 34;
     const supplied = [sol.length && 'smart contracts', app && app.facts.pages.length && 'website', app && app.facts.handlers.length && 'server code', app && app.facts.scripts.length && !app.facts.handlers.length && 'scripts'].filter(Boolean);
-    d.text(full ? cap(join(supplied)) || 'Project review' : [network, 'Fungible token'].filter(Boolean).join('  |  '), 48, y + 6, { size: 12 });
+    d.text(det.openReview ? 'Public code on GitHub' : full ? cap(join(supplied)) || 'Project review' : [network, 'Fungible token'].filter(Boolean).join('  |  '), 48, y + 6, { size: 12 });
     if (address) d.text(address, 48, 424, { size: 10.5, mono: true });
     const W = '#ffffff', G = '#b9c0ca';
     d.text('Prepared by Apptochain', 48, 496, { size: 14, bold: true, color: P.GOLD }); d.text('Security Auditing Team', 48, 513, { size: 14, bold: true, color: P.GOLD });
     d.text(reviewed ? 'Reviewed by ' + det.reviewer.slice(0, 40) + '.' : ai ? (onlyRead ? 'Read by the Apptochain security team.' : 'Read and tested by the Apptochain security team.') : 'Checked by the Apptochain scanner.', 48, 531, { size: 10, color: G });
-    [['Date', day(now)], ['Reference', ref], ['Version', version], ['Prepared for', det.client || 'Not stated'], tied && ['Independence', 'Not independent'], ['Contact', 't.me/apptochain']].filter(Boolean).forEach((r, i) => { d.text(r[0], 48, 560 + i * 24, { size: 9.5, color: G }); d.text(r[1].slice(0, 34), 126, 560 + i * 24, { size: 10.5, color: W }); });
+    [['Date', day(now)], ['Reference', ref], ['Version', version], ['Prepared for', det.client || (det.openReview ? 'The public' : 'Not stated')], tied && ['Independence', 'Not independent'], ['Contact', 't.me/apptochain']].filter(Boolean).forEach((r, i) => { d.text(r[0], 48, 560 + i * 24, { size: 9.5, color: G }); d.text(r[1].slice(0, 34), 126, 560 + i * 24, { size: 10.5, color: W }); });
     d.text(files.length ? String(score) : 'No score', 346, 560, { size: files.length ? 66 : 34, bold: true, color: W }); d.text(files.length ? 'out of 100' : 'The source code is not published', 346, 582, { size: 10.5, color: G });
     SEV.forEach((s, i) => { const Y = 612 + i * 20, top = Math.max(1, ...SEV.map(k => left[k])); d.text(NAME[s], 346, Y, { size: 10, color: W }); d.rect(402, Y - 8, 118, 8, '#2b3037'); if (left[s]) d.rect(402, Y - 8, 118 * left[s] / top, 8, { critical: '#ff7185', high: '#ff9c66', medium: '#f2c552', low: '#7fbcf5', info: '#a9b0bb' }[s]); d.text(String(left[s]), 547, Y, { size: 10, bold: true, color: W, right: true }); });
     d.text('Open problems by harm', 346, 720, { size: 9, color: G });
@@ -88,8 +88,8 @@
     /* ---------- Document details ---------- */
     d.page(); d.h1('Document details');
     const loc = !files.length ? 'None. The source code is not published' : files.length === 1 ? files[0].name : many(files.length, 'file');
-    d.facts([['Project', name + (symbol ? ' / ' + symbol : '')], ['Prepared by', TEAM], ['Prepared for', det.client || 'Not stated'], ['Report reference', ref], ['Version and date', version + ', ' + day(now)],
-      network && ['Network', network], address && ['Contract address', [m(address)]], ['Code examined', loc + (data.repo ? ' from the GitHub project ' + data.repo.repo.split('/').pop() : '')], data.repo && data.repo.commit && ['Project version (commit)', [m(data.repo.commit)]],
+    d.facts([['Project', name + (symbol ? ' / ' + symbol : '')], ['Prepared by', TEAM], ['Prepared for', det.client || (det.openReview ? 'The public' : 'Not stated')], ['Report reference', ref], ['Version and date', version + ', ' + day(now)],
+      det.openReview && ['Requested by', 'Nobody. This is our own check of public code'], network && ['Network', network], address && ['Contract address', [m(address)]], ['Code examined', loc + (data.repo ? ' from the GitHub project ' + data.repo.repo.split('/').pop() : '')], data.repo && data.repo.commit && ['Project version (commit)', [m(data.repo.commit)]],
       files.length && ['Code fingerprint (SHA-256)', [m(data.fp)]], reviewed ? ['Reviewer', det.reviewer + (det.reviewDate ? ', ' + day(det.reviewDate) : '')] : ai ? [onlyRead ? 'Read by' : 'Read and tested by', 'Apptochain security team'] : ['Checked by', 'The Apptochain scanner'], !det.teamNote && det.independence && det.independence !== 'Not stated' && ['Independence', det.independence], ['Changes in this version', det.changes || (version === '1.0' ? 'First version' : 'Not stated')]]);
     d.para(reviewed ? 'The reviewer’s name, date and independence statement were entered by the person who prepared this report. Apptochain’s software can’t confirm them.' : ai && onlyRead ? 'The team’s scanner checked the code first. An AI model then read it and checked its own findings against the code a second time. The problems it found were not tried out on a running copy. AI can make mistakes. Have a qualified person review this report before relying on it for a launch, a listing or an investment.' : ai ? 'The team’s scanner checked the code first. An AI model then read it and tried ' + (typed.some(f => f.tested === false) ? 'most' : 'all') + ' of its findings on a private copy. AI can make mistakes. Have a qualified person review this report before relying on it for a launch, a listing or an investment.' : 'This report was written by software from the checks listed inside it. Have a qualified person review it before relying on it for a launch, a listing or an investment.', { color: P.SOFT });
 
@@ -117,10 +117,11 @@
     H('About Apptochain');
     d.para('Apptochain reviews smart contracts and the websites and servers around them. Each report combines our own code scanner with reading and testing, and says how that was done. We never ask for a recovery phrase, a private key or access to a wallet.');
     if (det.teamNote) d.para(det.teamNote);
+    if (det.openReview) d.para(det.openReview);
     d.para([{ t: 'Contact: ' }, { t: SITE, u: SITE }]);
 
     /* ---------- 3 Project ---------- */
-    H(full ? 'The project' : 'The token');
+    H(full || det.openReview ? 'The project' : 'The token');
     if (det.about) d.para(det.about);
     if (chain && chain.isContract) {
       d.para(`These facts were read from ${chain.chain}${chain.block ? ' at block ' + group(chain.block.number) + ' (' + when(chain.block.time) + ')' : ''}. They can change afterwards.`);
@@ -250,7 +251,7 @@
       H('Owner and admin powers');
       const real = decl.filter(c => c.kind === 'contract' && c.powers.length), all = real.flatMap(c => c.powers.map(p => ({ ...p, c: c.name })));
       if (det.powersNote) d.para(det.powersNote); d.para(all.length ? 'These functions can be used only by an owner or admin. They may be intended, but holders should know about them. Whoever controls that wallet controls these powers.' : 'No function in this code is limited to an owner or admin.' + (tr && tr.missing.length ? ' Files that were not included may add some.' : ''));
-      d.table([{ t: 'Power', w: 30 }, { t: 'Found', w: 12 }, { t: 'Function', w: 28 }, { t: 'What it means', w: 38 }], POWERS.filter(([k]) => full || isToken || all.some(p => p.k === k)).map(([k, t, why]) => { const hit = all.filter(p => p.k === k); return [t, hit.length ? 'Yes' : 'No', hit.length ? [...new Set(hit.map(p => (real.length > 1 ? p.c + '.' : '') + p.fn))].slice(0, 6).join(', ') : '-', hit.length ? (hit.some(p => p.cap) && /mint|fees|limits/.test(k) ? 'A limit is set in the code.' : k === 'trading' && hit.every(p => p.cap) ? 'It can only be turned on.' : why) : '-']; }));
+      if (full || isToken || all.length) d.table([{ t: 'Power', w: 30 }, { t: 'Found', w: 12 }, { t: 'Function', w: 28 }, { t: 'What it means', w: 38 }], POWERS.filter(([k]) => full || isToken || all.some(p => p.k === k)).map(([k, t, why]) => { const hit = all.filter(p => p.k === k); return [t, hit.length ? 'Yes' : 'No', hit.length ? [...new Set(hit.map(p => (real.length > 1 ? p.c + '.' : '') + p.fn))].slice(0, 6).join(', ') : '-', hit.length ? (hit.some(p => p.cap) && /mint|fees|limits/.test(k) ? 'A limit is set in the code.' : k === 'trading' && hit.every(p => p.cap) ? 'It can only be turned on.' : why) : '-']; }));
     }
 
     /* ---------- Wallets and exchanges ---------- */
@@ -292,7 +293,7 @@
 
     /* ---------- Conclusion ---------- */
     H('Conclusion');
-    d.para(`${ai ? 'The Apptochain security team completed this audit, using AI,' : 'Apptochain completed ' + (reviewed ? 'this review' : 'an automated check')} of ${name} on ${day(now)}. ${outcome}`);
+    d.para(`${ai ? 'The Apptochain security team completed this ' + (det.openReview ? 'review' : 'audit') + ', using AI,' : 'Apptochain completed ' + (reviewed ? 'this review' : 'an automated check')} of ${name} on ${day(now)}. ${outcome}`);
     if (files.length) d.para(serious ? 'We recommend that the project is not launched, listed or promoted as audited until these are fixed and checked again.' : left.medium ? 'We recommend fixing the medium problems, or explaining publicly why they are accepted, and then checking the code again.' : reviewed ? 'We recommend no change to the code as a result of this work.' : left.low && ai ? 'The smaller points can be fixed when the code next changes.' : ai ? 'No urgent change is needed. Have the code checked again after any change, and by a qualified person before real money depends on it.' : 'The scanner suggests no urgent change. A person should still review the code before real money depends on it.');
     H('Limits of this report');
     d.para('This report covers only the files and addresses named in it, as they were on the date shown. A review lowers risk. It can’t prove that no problems exist. Later changes to the code, its settings, its owner or the services it depends on can make these results out of date.');

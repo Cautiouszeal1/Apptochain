@@ -12,5 +12,40 @@
     "name": "Krutez",
     "kind": "Internal security audit",
     "date": "2026-12-18"
+  },
+  {
+    "file": "Uniswap-V2-Core-Review-2026-12-20.pdf",
+    "name": "Uniswap V2 Core",
+    "kind": "Open-source review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "Uniswap-Permit2-Review-2026-12-20.pdf",
+    "name": "Uniswap Permit2",
+    "kind": "Open-source review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "Uniswap-Merkle-Distributor-Review-2026-12-20.pdf",
+    "name": "Uniswap Merkle Distributor",
+    "kind": "Open-source review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "Wrapped-Ether-WETH9-Review-2026-12-20.pdf",
+    "name": "Wrapped Ether (WETH9)",
+    "kind": "Open-source review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
+  },
+  {
+    "file": "Multicall3-Review-2026-12-20.pdf",
+    "name": "Multicall3",
+    "kind": "Open-source review",
+    "date": "2026-12-20",
+    "network": "Ethereum"
   }
 ]
