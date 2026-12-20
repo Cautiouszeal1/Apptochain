@@ -1,11 +1,11 @@
 [
   {
-    "file": "OpenHelix-Security-Audit-v2-2026-12-20.pdf",
+    "file": "OpenHelix-Security-Audit-v2.1-2026-12-20.pdf",
     "name": "OpenHelix",
     "kind": "Internal security audit",
     "date": "2026-12-20",
     "network": "BNB Chain",
-    "summary": "One high-risk problem is open: 98.9% of PHELIX was in seven wallets with no lock. The report covers corrected code that was not yet on the live website."
+    "summary": "One high-risk problem is open: 98.9% of PHELIX was in seven wallets with no lock. Eleven other problems were fixed."
   },
   {
     "file": "Krutez-Security-Audit-v2-2026-12-18.pdf",
