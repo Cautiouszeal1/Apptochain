@@ -544,5 +544,40 @@
     "kind": "Security review",
     "date": "2026-12-20",
     "network": "Ethereum"
+  },
+  {
+    "file": "SmartGolf-SGi-Review-2026-12-23.pdf",
+    "name": "SmartGolf SGi",
+    "kind": "Security review",
+    "date": "2026-12-23",
+    "network": "Ethereum"
+  },
+  {
+    "file": "SpaceM-World-SPCM-Review-2026-12-23.pdf",
+    "name": "SpaceM World SPCM",
+    "kind": "Security review",
+    "date": "2026-12-23",
+    "network": "Avalanche"
+  },
+  {
+    "file": "SQD-Network-SQD-Review-2026-12-23.pdf",
+    "name": "SQD Network SQD",
+    "kind": "Security review",
+    "date": "2026-12-23",
+    "network": "Ethereum"
+  },
+  {
+    "file": "Virtuals-veVIRTUAL-Staking-Review-2026-12-23.pdf",
+    "name": "Virtuals veVIRTUAL Staking",
+    "kind": "Security review",
+    "date": "2026-12-23",
+    "network": "Base"
+  },
+  {
+    "file": "Sapien-PoQ-Vault-Review-2026-12-23.pdf",
+    "name": "Sapien PoQ Vault",
+    "kind": "Security review",
+    "date": "2026-12-23",
+    "network": "Base"
   }
 ]
