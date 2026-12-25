@@ -8,10 +8,10 @@
     "summary": "One high-risk problem is open: 98.9% of PHELIX was in seven wallets with no lock. Eleven other problems were fixed."
   },
   {
-    "file": "Krutez-Security-Audit-v2.2-2026-12-18.pdf",
+    "file": "Krutez-Security-Audit-v3.0-2026-12-25.pdf",
     "name": "Krutez",
     "kind": "Internal security audit",
-    "date": "2026-12-18"
+    "date": "2026-12-25"
   },
   {
     "file": "Uniswap-V2-Core-Review-2026-12-20.pdf",
