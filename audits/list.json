@@ -579,5 +579,40 @@
     "kind": "Security review",
     "date": "2026-12-23",
     "network": "Base"
+  },
+  {
+    "file": "NADD-Namibia-Digital-Dollar-Review-2026-12-25.pdf",
+    "name": "NADD (Namibia Digital Dollar)",
+    "kind": "Security review",
+    "date": "2026-12-25",
+    "network": "BNB Chain"
+  },
+  {
+    "file": "HAJ-Token-Review-2026-12-25.pdf",
+    "name": "HAJ Token",
+    "kind": "Security review",
+    "date": "2026-12-25",
+    "network": "Base"
+  },
+  {
+    "file": "Qrypta-Quantum-Token-Review-2026-12-25.pdf",
+    "name": "Qrypta Quantum Token",
+    "kind": "Security review",
+    "date": "2026-12-25",
+    "network": "Ethereum"
+  },
+  {
+    "file": "Fortytwo-x402-Escrow-Review-2026-12-25.pdf",
+    "name": "Fortytwo x402 Escrow",
+    "kind": "Security review",
+    "date": "2026-12-25",
+    "network": "Base"
+  },
+  {
+    "file": "Bittenbin-Review-2026-12-25.pdf",
+    "name": "Bittenbin",
+    "kind": "Security review",
+    "date": "2026-12-25",
+    "network": "Ethereum"
   }
 ]
