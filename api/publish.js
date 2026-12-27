@@ -33,6 +33,22 @@ module.exports = async (req, res) => {
       await saveList(items => items.filter(x => x.file !== file), 'Update the audit list');
       return res.status(200).json({ done: true });
     }
+    // Fix an audit already on the website: a corrected PDF and its details go in place of the old ones, at the same address.
+    if (b.update) {
+      const file = text(b.update, 120); if (!/^[\w][\w .()-]*\.pdf$/i.test(file)) return res.status(400).json({ error: 'bad_request' });
+      const name = text(b.name, 80), date = text(b.date, 10), pdf = typeof b.pdf === 'string' ? b.pdf : '';
+      if (!name || !/^20\d\d-\d\d-\d\d$/.test(date) || (pdf && !/^[A-Za-z0-9+/]+={0,2}$/.test(pdf))) return res.status(400).json({ error: 'bad_request' });
+      const old = await gh('GET', 'audits/' + file); if (old.status === 404) return res.status(404).json({ error: 'not_found' }); if (!old.ok || !old.body) throw new Error('find ' + old.status);
+      if (pdf) {
+        const raw = Buffer.from(pdf, 'base64');
+        if (raw.length > 3.1e6) return res.status(413).json({ error: 'too_large' });
+        if (raw.subarray(0, 5).toString('latin1') !== '%PDF-') return res.status(400).json({ error: 'not_pdf' });
+        const put = await gh('PUT', 'audits/' + file, { message: 'Correct audit: ' + name, content: pdf, sha: old.body.sha }); if (!put.ok) throw new Error('upload ' + put.status);
+      }
+      const entry = { file, name, kind: text(b.kind, 60) || 'Security audit', date, network: text(b.network, 40), address: /^0x[0-9a-fA-F]{40}$/.test(b.address) ? b.address : '' };
+      await saveList(items => items.some(x => x.file === file) ? items.map(x => (x.file === file ? entry : x)) : [entry, ...items], 'Update the audit list');
+      return res.status(200).json({ done: true, file });
+    }
     const name = text(b.name, 80), date = text(b.date, 10), pdf = typeof b.pdf === 'string' ? b.pdf : '';
     if (!name || !/^20\d\d-\d\d-\d\d$/.test(date) || !/^[A-Za-z0-9+/]+={0,2}$/.test(pdf)) return res.status(400).json({ error: 'bad_request' });
     const raw = Buffer.from(pdf, 'base64');

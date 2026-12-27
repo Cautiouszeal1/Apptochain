@@ -161,8 +161,8 @@
     const put = x => { const b = typeof x === 'string' ? Uint8Array.from(x, c => c.charCodeAt(0)) : x; parts.push(b); size += b.length; };
     const obj = (n, body) => { offs[n] = size; put(n + ' 0 obj\n'); put(body); put('\nendobj\n'); };
     put('%PDF-1.7\n%\u00e2\u00e3\u00cf\u00d3\n');
-    const base = 8, pid = i => base + i * 2, out0 = base + total * 2;
-    obj(1, `<< /Type /Catalog /Pages 2 0 R /Lang (en) /ViewerPreferences << /DisplayDocTitle true >>${this.toc.length ? ` /Outlines ${out0} 0 R /PageMode /UseOutlines` : ''} >>`);
+    const base = 8, pid = i => base + i * 2, out0 = base + total * 2, extra = m.extra ? out0 + (this.toc.length ? this.toc.length + 1 : 0) : 0;
+    obj(1, `<< /Type /Catalog /Pages 2 0 R /Lang (en) /ViewerPreferences << /DisplayDocTitle true >>${this.toc.length ? ` /Outlines ${out0} 0 R /PageMode /UseOutlines` : ''}${extra ? ` /ApptoEdit ${extra} 0 R` : ''} >>`);
     obj(2, `<< /Type /Pages /Count ${total} /Kids [${this.pages.map((_, i) => pid(i) + ' 0 R').join(' ')}] >>`);
     ['Helvetica', 'Helvetica-Bold', 'Courier', 'Courier-Bold'].forEach((f, i) => obj(3 + i, `<< /Type /Font /Subtype /Type1 /BaseFont /${f} /Encoding /WinAnsiEncoding >>`));
     const d = new Date(m.date || Date.now()), z = v => String(v).padStart(2, '0');
@@ -179,6 +179,8 @@
       const k = this.toc.length; obj(out0, `<< /Type /Outlines /First ${out0 + 1} 0 R /Last ${out0 + k} 0 R /Count ${k} >>`);
       this.toc.forEach((e, i) => obj(out0 + 1 + i, `<< /Title ${pdfText(e.t)} /Parent ${out0} 0 R${i ? ` /Prev ${out0 + i} 0 R` : ''}${i < k - 1 ? ` /Next ${out0 + 2 + i} 0 R` : ''} /Dest ${dest(e)} >>`)); last = out0 + k;
     }
+    // The report's edit copy, as UTF-8 JSON in one compressed stream. PDF readers ignore it; the dashboard reads it to fix mistakes.
+    if (extra) { const u = new TextEncoder().encode(m.extra); let bin = ''; for (let i = 0; i < u.length; i += 8192) bin += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); const s = await pack(bin); offs[extra] = size; put(`${extra} 0 obj\n<< /Type /ApptoEdit /Length ${s.data.length}${s.flate ? ' /Filter /FlateDecode' : ''} >>\nstream\n`); put(s.data); put('\nendstream\nendobj\n'); last = extra; }
     const xref = size; put(`xref\n0 ${last + 1}\n0000000000 65535 f \n` + offs.slice(1, last + 1).map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('') + `trailer\n<< /Size ${last + 1} /Root 1 0 R /Info 7 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
     const out = new Uint8Array(size); let at = 0; parts.forEach(b => { out.set(b, at); at += b.length; });
     return out;

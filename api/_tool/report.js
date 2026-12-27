@@ -19,9 +19,10 @@
   const m = t => ({ t, m: true }), b = t => ({ t, b: true });
 
   // One file: its own SHA-256. Several: the SHA-256 of the list "fingerprint  name", sorted by name.
+  // A file brought back from a report's edit copy carries its original fingerprint as f.sha, because most of its lines were left out.
   async function fingerprint(files) {
-    if (files.length === 1) return sha(files[0].text);
-    const rows = await Promise.all(files.map(async f => [f.name, await sha(f.text)]));
+    if (files.length === 1) return files[0].sha || sha(files[0].text);
+    const rows = await Promise.all(files.map(async f => [f.name, f.sha || await sha(f.text)]));
     return sha(rows.sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(r => r[1] + '  ' + r[0] + '\n').join(''));
   }
   async function sha(text) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)); return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join(''); }
@@ -54,7 +55,7 @@
     const open = reg.filter(f => f.state === 'Open'), tally = s => { const all = reg.filter(f => f.sev === s); return [all.length, all.filter(f => f.state === 'Open').length, all.filter(f => f.state === 'Fixed').length, all.filter(f => f.state !== 'Open' && f.state !== 'Fixed').length]; };
     const left = {}; SEV.forEach(s => { left[s] = open.filter(f => f.sev === s).length; });
     const score = data.score(open.map((f, i) => ({ id: f.title, sev: f.sev, state: '', i })));
-    const hashes = {}; for (const f of files) hashes[f.name] = await sha(f.text);
+    const hashes = {}; for (const f of files) hashes[f.name] = f.sha || await sha(f.text);
     data.fp = files.length ? await fingerprint(files) : '';
     const stamp = new Date(now).toISOString().slice(0, 10).replace(/-/g, ''), tag = (symbol || name).normalize('NFD').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 10) || 'PROJECT', version = det.version || '1.0';
     const ref = `APT-${tag}-${stamp}-${(data.fp || (live && live.codeHash) || '0000').slice(0, 4).toUpperCase()}`;
@@ -315,6 +316,16 @@
     if (fns.length) { d.h2('Functions and who can call them'); d.table([{ t: 'Function', w: 36 }, { t: 'Who can call it', w: 24 }, { t: 'Changes data', w: 14 }, { t: 'Sends money', w: 14 }, { t: 'Lines', w: 14 }], fns.slice(0, 160)); if (fns.length > 160) d.para(`${fns.length - 160} more functions are not listed here.`); }
 
     d.contents(2);
+    /* The edit copy: everything needed to build this report again, so a mistake can be fixed later in the dashboard.
+       Source files printed in Appendix A are kept whole. Other files keep only the lines around a finding, which the report
+       already shows, plus their fingerprint, so code that the report does not print is never put into the PDF. */
+    if (data.editCopy !== false) try {
+      const near = {}; reg.forEach(f => { if (!f.file) return; const set = near[f.file] = near[f.file] || new Set(); (f.lines || []).forEach(l => { for (let i = l - 3; i <= l + 3; i++) set.add(i); }); });
+      const whole = new Set(printed.map(f => f.name));
+      const slim = files.map(f => whole.has(f.name) ? { name: f.name, text: f.text } : { name: f.name, sha: hashes[f.name], text: f.text.split(/\r?\n/).map((t, i) => (near[f.name] && near[f.name].has(i + 1) ? t : '')).join('\n') });
+      const keep = {}; ['kind', 'name', 'repo', 'app', 'result', 'counts', 'now', 'live', 'token', 'proof', 'holders', 'deps', 'compiler', 'proxy', 'from'].forEach(k => { if (data[k] !== undefined) keep[k] = data[k]; });
+      d.meta.extra = JSON.stringify({ v: 1, made: Date.now(), data: { ...keep, details: det, files: slim } });
+    } catch (e) { d.meta.extra = ''; if (typeof process === 'object' && process.env && process.env.EDIT_DEBUG) console.error('edit copy:', e.message); }
     const bytes = await d.build(), safe = (full ? name : name.replace(/\s*token$/i, '') || name).normalize('NFD').replace(/[^\w .-]+/g, '').trim() || 'Project';
     return { bytes, ref, pages: d.pages.length, score: files.length ? score : null, open: left, filename: `${safe.replace(/ +/g, '-')}-${full ? 'Security' : 'Token'}-Audit-${new Date(now).toISOString().slice(0, 10)}.pdf` };
   }

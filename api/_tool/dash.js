@@ -45,6 +45,7 @@
       const meta = el('div', 'meta', [x.kind, x.date && day(x.date), x.network].filter(Boolean).join(' · '));
       const acts = el('div', 'acts');
       if (!x.pending) { const a = el('a', null, 'Open'); a.href = '/audits/' + encodeURIComponent(x.file); a.target = '_blank'; a.rel = 'noopener'; acts.append(a); }
+      if (!x.pending) { const ed = el('a', null, 'Edit'); ed.href = document.body.dataset.base + '?view=edit&open=' + encodeURIComponent(x.file); acts.append(ed); }
       if (!x.pending && canPublish) { const d = el('button', 'link', 'Take down'); d.type = 'button'; d.onclick = () => takeDown(x, d); acts.append(d); }
       li.append(nm, acts, meta); return li;
     }));

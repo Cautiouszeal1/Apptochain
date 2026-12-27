@@ -1,6 +1,7 @@
 /* Run with: node tests/api.test.js
    Tests the server functions with stand-ins for every outside service. Nothing here touches the internet. */
 const fs = require('fs'), os = require('os'), path = require('path'), zlib = require('zlib');
+delete process.env.GITHUB_TOKEN; delete process.env.GITHUB_SCAN_TOKEN; delete process.env.GITHUB_REPO;
 const box = fs.mkdtempSync(path.join(os.tmpdir(), 'apto-')); fs.mkdirSync(path.join(box, 'audits')); process.chdir(box); // a folder of published audits just for this test
 
 let bad = 0, n = 0;
@@ -134,7 +135,14 @@ const chain = o => { o = o || {}; const t = token(o); return (u, b) => {
   check('a project is read', r.status === 200 && r.body.repo === 'owner/name' && r.body.commit === 'ab'.repeat(20) && names.join() === 'contracts/A.sol,api/a.js,' + long.slice(4) + ',input.json:P.sol', [names, r.body.commit]); check('only GitHub is asked', calls.length === 1 && calls[0].url === 'https://codeload.github.com/owner/name/tar.gz/HEAD', calls[0]);
   const state = k => r.body.inventory.find(i => i.name === k).state; check('every file is accounted for', /outside|tools/.test(state('node_modules/x/B.sol')) && /tests/.test(state('test/C.t.sol')) && state('logo.png') === 'Listed only' && state('data.json') === 'Listed only' && state('input.json') === 'Read', r.body.inventory);
   for (const repo of ['', 'https://evil.test/a/b', 'a', '../../x', 'a/..', 'a/b c', 'https://github.com@evil.test/a/b']) { world = never; r = await look('repo', { repo }); check('not a project: ' + repo, r.status === 400 && !calls.length, r); }
-  world = () => reply('', 404); r = await look('repo', { repo: 'a/b' }); check('missing project', r.status === 404 && r.body.error === 'no_repo');
+  world = u => reply(tar); r = await look('repo', { repo: 'https://github.com/owner/name/tree/release/v2' }); check('a branch is downloaded', r.status === 200 && calls[0].url === 'https://codeload.github.com/owner/name/tar.gz/release/v2', calls[0] && calls[0].url);
+  r = await look('repo', { repo: 'owner/name@abc123' }); check('a commit can be chosen', calls[0].url.endsWith('/tar.gz/abc123'));
+  for (const bad of ['owner/name/tree/../../x', 'owner/name@..', 'owner/name@-x']) { world = never; r = await look('repo', { repo: bad }); check('a bad branch name is refused: ' + bad, r.status === 400 && !calls.length, r.status); }
+  process.env.GITHUB_SCAN_TOKEN = 'scan-key'; world = (u, b, o) => (u.startsWith('https://codeload') ? reply('', 404) : o.headers && o.headers.authorization === 'Bearer scan-key' ? reply(tar) : reply('', 404));
+  r = await look('repo', { repo: 'owner/private' }); check('a private project opens with the key', r.status === 200 && calls[1].url === 'https://api.github.com/repos/owner/private/tarball', calls.map(c => c.url));
+  check('the key is never sent to the public download', !calls[0].o.headers || !calls[0].o.headers.authorization);
+  world = () => reply('', 404); r = await look('repo', { repo: 'owner/none' }); check('a project the key can’t open is explained', r.status === 404 && r.body.error === 'no_repo_key'); delete process.env.GITHUB_SCAN_TOKEN;
+  world = () => reply('', 404); r = await look('repo', { repo: 'a/b' }); check('missing project', r.status === 404 && r.body.error === 'no_repo', r.body);
   world = () => reply(pack([F('p-1/a.png', 'x')])); r = await look('repo', { repo: 'a/b' }); check('a project without code', r.status === 422);
   world = () => reply(Buffer.from('not a package')); r = await look('repo', { repo: 'a/b' }); check('a broken download is survived', r.status === 413);
 
@@ -165,6 +173,13 @@ const chain = o => { o = o || {}; const t = token(o); return (u, b) => {
   r = await run('publish.js', post({ ...audit, pdf: Buffer.concat([Buffer.from('%PDF-'), Buffer.alloc(3.2e6)]).toString('base64') })); check('a huge file is refused', r.status === 413 && !calls.length);
   world = github; r = await run('publish.js', post({ ...audit, name: '../../api/team', address: '<script>' })); check('a name can’t leave the audits folder', /^[\w-]+\.pdf$/.test(r.body.file) && Object.keys(repo).every(k => /^audits\/[^/]+$/.test(k)) && list()[0].address === '', [r.body, Object.keys(repo)]);
   for (const f of ['list.json', '../index.html', 'a/b.pdf', '']) { world = never; r = await run('publish.js', post({ remove: f || 'x' })); check('only an audit can be taken down: ' + f, r.status === 400 && !calls.length, r); }
+  { const fix = Buffer.concat([Buffer.from('%PDF-1.7 fixed'), Buffer.alloc(50)]).toString('base64'), before = list().length;
+    world = github; r = await run('publish.js', post({ update: file, name: 'Cool Token v2', kind: 'Token audit', date: '2026-12-19', network: 'Base', address: A, pdf: fix })); check('a corrected PDF replaces the old one at the same address', r.status === 200 && repo['audits/' + file].content === fix && list().length === before && list().find(x => x.file === file).name === 'Cool Token v2' && list().find(x => x.file === file).network === 'Base', r);
+    r = await run('publish.js', post({ update: file, name: 'Cool Token', kind: 'Token audit', date: '2026-12-18', network: 'BNB Chain' })); check('details can change without a new PDF', r.status === 200 && repo['audits/' + file].content === fix && list().find(x => x.file === file).date === '2026-12-18', r);
+    for (const u of ['../index.html', 'list.json', 'a/b.pdf']) { world = never; r = await run('publish.js', post({ update: u, name: 'x', date: '2026-12-18' })); check('only an audit can be corrected: ' + u, r.status === 400 && !calls.length, r); }
+    world = github; r = await run('publish.js', post({ update: 'Missing.pdf', name: 'x', date: '2026-12-18' })); check('correcting what isn’t there', r.status === 404);
+    r = await run('publish.js', post({ update: file, name: 'x', date: '2026-12-18', pdf: 'bm90IGEgcGRm' })); check('a corrected file must be a PDF', r.status === 400 && repo['audits/' + file].content === fix);
+    r = await run('publish.js', { ...post({ update: file, name: 'x', date: '2026-12-18' }), out: true }); check('strangers can’t correct audits', r.status === 404); }
   world = github; r = await run('publish.js', post({ remove: file })); check('an audit is taken down', r.status === 200 && !repo['audits/' + file] && !list().some(x => x.file === file), r); r = await run('publish.js', post({ remove: 'Nothing.pdf' })); check('taking down what isn’t there', r.status === 404);
   world = () => reply({ message: 'Bad credentials' }, 401); r = await run('publish.js', post(audit)); check('a refused key is explained', r.status === 502 && r.body.error === 'no_access', r.body);
   world = (u, b, o) => (u.endsWith('list.json') && o.method === 'GET' ? reply({ sha: 'x', content: Buffer.from('{broken').toString('base64') }) : github(u, b, o)); r = await run('publish.js', post(audit)); check('a damaged list is never overwritten', r.status === 502, r);

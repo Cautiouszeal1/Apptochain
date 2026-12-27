@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Edit a PDF | Apptochain</title>
+<meta name="theme-color" content="#161616">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="dash.css">
+</head>
+<body data-base="__BASE__">
+<header class="top"><div class="in">
+  <span class="logo"><svg width="32" height="32" viewBox="430 218 1110 1110" aria-hidden="true"><rect x="430" y="218" width="1110" height="1110" rx="270" fill="#f3ba2f"/><path d="M1285 630V478Q1285 467 1272 466C1130 452 1045 433 975 386Q970 382 965 386C895 433 810 452 664 466Q651 467 651 480V690C651 940 800 1070 962 1159Q970 1166 978 1159C1120 1085 1220 980 1262 861" stroke="#14161a" stroke-width="46" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M935 533H1003L1128 850L1298 669L1331 692L1114 929H1101L1049 810H892L847 929H779ZM970 608L912 758H1028Z" fill="#14161a" stroke="#14161a" stroke-width="10" fill-rule="evenodd"/></svg><b>Apptochain</b><span class="tag">Private</span></span>
+  <nav aria-label="Team"><a href="__BASE__">Dashboard</a><a href="__BASE__?view=tool">Scan and make a PDF</a><a href="__BASE__?view=edit" aria-current="page">Edit a PDF</a>
+  <form method="post" action="__BASE__"><input type="hidden" name="leave" value="1"><button class="btn line small">Sign out</button></form></nav>
+</div></header>
+
+<main class="in">
+  <h1>Edit a PDF</h1>
+  <p class="lead">Fix a mistake in a report: change the text, a finding, its severity or its status, then save the corrected PDF in place of the old one.</p>
+
+  <section class="card" style="margin-top:22px">
+    <h2>1. Open a report</h2>
+    <div class="fields">
+      <div class="full"><label for="pick">A published audit</label><select id="pick"><option value="">Loading…</option></select></div>
+      <div class="full"><label class="btn line" style="width:auto" for="own">Or open a PDF from this device</label><input type="file" id="own" accept="application/pdf,.pdf" class="sr"></div>
+    </div>
+    <p class="error" id="open-err" role="alert" hidden></p>
+    <p class="say" id="open-say" role="status"></p>
+    <div id="replace" hidden>
+      <p class="lead" style="margin-top:14px">This PDF has no edit copy inside, because it was made before editing was added, or somewhere else. You can still upload a corrected PDF in its place.</p>
+      <div class="acts-row"><label class="btn line" for="rep-file">Choose the corrected PDF</label><input type="file" id="rep-file" accept="application/pdf,.pdf" class="sr"><span id="rep-name" class="muted"></span></div>
+    </div>
+  </section>
+
+  <div id="editor" hidden>
+    <section class="card" style="margin-top:18px">
+      <h2>2. Website listing</h2>
+      <p class="muted">How the audit appears in the list on the website.</p>
+      <div class="fields">
+        <div class="full"><label for="l-name">Project name</label><input id="l-name" maxlength="80"></div>
+        <div><label for="l-kind">Type</label><select id="l-kind"><option>Security review</option><option>Security audit</option><option>Token audit</option><option>Internal security audit</option></select></div>
+        <div><label for="l-date">Date</label><input id="l-date" type="date"></div>
+        <div><label for="l-network">Network</label><input id="l-network" maxlength="40"></div>
+        <div><label for="l-address">Contract address</label><input id="l-address" maxlength="42" autocapitalize="off" spellcheck="false" placeholder="Optional, 0x…"></div>
+      </div>
+    </section>
+
+    <section class="card" style="margin-top:18px" id="text-card">
+      <h2>3. Report text</h2>
+      <p class="muted">Every written part of the report. Leave a box empty to remove that text.</p>
+      <div class="fields" id="text"></div>
+    </section>
+
+    <section class="card" style="margin-top:18px">
+      <div class="head"><h2>4. Findings written by the reviewer</h2><button type="button" class="link" id="add-f">Add a finding</button></div>
+      <div id="typed"></div>
+    </section>
+
+    <section class="card" style="margin-top:18px" id="scan-card">
+      <h2>5. Scanner findings</h2>
+      <p class="muted">What the scanner found. Change the status, or say why something is not a problem.</p>
+      <div id="scanned"></div>
+    </section>
+
+    <section class="card sticky-save" style="margin:18px 0 60px">
+      <p class="error" id="err" role="alert" hidden></p>
+      <div class="acts-row"><button type="button" class="btn line" id="preview">Preview the PDF</button><button type="button" class="btn line" id="download">Download</button><button type="button" class="btn gold" id="save">Save to the website</button></div>
+      <p class="say" id="say" role="status"></p>
+    </section>
+  </div>
+</main>
+<script src="engine.js"></script>
+<script src="library.js"></script>
+<script src="applibrary.js"></script>
+<script src="pdf.js"></script>
+<script src="report.js"></script>
+<script src="editpack.js"></script>
+<script src="edit.js"></script>
+</body>
+</html>

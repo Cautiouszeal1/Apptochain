@@ -56,6 +56,16 @@ Publish only with the client's permission. The website shows the project's name,
 
 To make the key, open GitHub, then Settings, Developer settings, Personal access tokens, Fine-grained tokens. Choose "Only select repositories", pick this project, and set Contents to "Read and write". Paste the key into Vercel and nowhere else.
 
+## Fix a published audit
+
+Open **Edit a PDF** in the team area, or press **Edit** beside an audit on the dashboard. Every report made by Apptochain carries an edit copy inside the PDF, so you can change its text, its findings, their severity or status, and the website listing, then save. The corrected PDF goes in place of the old one, at the same address. A PDF without an edit copy can still be replaced by uploading a corrected file.
+
+The edit copy keeps the source code that Appendix A prints, and only the lines around each finding from other files, which the report already shows. Code that a report does not print is never put inside it.
+
+## Scan a private GitHub project
+
+Public projects need nothing. For a private one, add `GITHUB_SCAN_TOKEN` in Vercel: a fine-grained GitHub token with read-only Contents access to the projects you want to scan. To scan a branch, tag or commit, use a link such as `github.com/owner/project/tree/main` or `owner/project@v1.2`.
+
 ## Change the Telegram link
 
 Edit the line `const TELEGRAM = 'apptochain';` at the top of `js/site.js`. If it names a channel, turn on direct messages in the channel's settings, or visitors can't write to you.

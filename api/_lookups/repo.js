@@ -20,11 +20,20 @@ function untar(buf) {
 }
 
 module.exports = async (req, res) => {
-  const m = /^(?:https?:\/\/(?:www\.)?github\.com\/)?([\w.-]{1,39})\/([\w.-]{1,100}?)(?:\.git)?(?:[/?#].*)?$/.exec(String(req.query.repo || '').trim());
+  const raw = String(req.query.repo || '').trim();
+  const m = /^(?:https?:\/\/(?:www\.)?github\.com\/)?([\w.-]{1,39})\/([\w.-]{1,100}?)(?:\.git)?(?:[/?#].*)?$/.exec(raw.replace(/@[\w./-]+$/, ''));
   if (!m || /^\.+$/.test(m[2])) return res.status(400).json({ error: 'bad_repo' });
+  // A branch, tag or commit can be chosen: github.com/owner/project/tree/<ref>, /commit/<sha>, or owner/project@<ref>
+  const pick = /\/(?:tree|commit)\/([\w./-]{1,120})/.exec(raw) || /@([\w./-]{1,120})$/.exec(raw), ref = pick ? pick[1].replace(/\/+$/, '') : '';
+  if (ref && (/\.\./.test(ref) || !/^[\w][\w./-]*$/.test(ref))) return res.status(400).json({ error: 'bad_repo' });
+  // Private projects open with a GitHub key set in Vercel: GITHUB_SCAN_TOKEN (read-only), or else GITHUB_TOKEN.
+  const key = process.env.GITHUB_SCAN_TOKEN || process.env.GITHUB_TOKEN || '';
+  const down = async withKey => withKey
+    ? getBytes(`https://api.github.com/repos/${m[1]}/${m[2]}/tarball${ref ? '/' + ref.split('/').map(encodeURIComponent).join('/') : ''}`, { redirect: 'follow', headers: { authorization: 'Bearer ' + key, accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28', 'user-agent': 'apptochain' } }, 25000, 60e6)
+    : getBytes(`https://codeload.github.com/${m[1]}/${m[2]}/tar.gz/${ref ? ref.split('/').map(encodeURIComponent).join('/') : 'HEAD'}`, { redirect: 'follow' }, 25000, 60e6);
   let r;
-  try { r = await getBytes(`https://codeload.github.com/${m[1]}/${m[2]}/tar.gz/HEAD`, { redirect: 'follow' }, 25000, 60e6); } catch (e) { return res.status(/large/.test(e.message) ? 413 : 502).json({ error: /large/.test(e.message) ? 'too_large' : 'lookup_failed' }); }
-  if (r.status === 404) return res.status(404).json({ error: 'no_repo' });
+  try { r = await down(false); if (r.status === 404 && key) r = await down(true); } catch (e) { return res.status(/large/.test(e.message) ? 413 : 502).json({ error: /large/.test(e.message) ? 'too_large' : 'lookup_failed' }); }
+  if (r.status === 404 || r.status === 401 || r.status === 403) return res.status(404).json({ error: key ? 'no_repo_key' : 'no_repo' });
   if (!r.ok) return res.status(502).json({ error: 'lookup_failed' });
   let all; try { all = zlib.gunzipSync(r.data, { maxOutputLength: 250e6 }); } catch (e) { return res.status(413).json({ error: 'too_large' }); }
   const { files, commit } = untar(all), out = [], inventory = []; let total = 0;
