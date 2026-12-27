@@ -6,8 +6,8 @@ const LIST = 'audits/list.json';
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'private, no-store');
-  if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).json({ error: 'method' }); }
   if (!isTeam(req)) return res.status(404).json({ error: 'not_found' }); // strangers are not told this exists
+  if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).json({ error: 'method' }); }
   if (!fromThisSite(req)) return res.status(403).json({ error: 'forbidden' });
   const token = process.env.GITHUB_TOKEN, repo = process.env.GITHUB_REPO || '';
   if (!token || !/^[\w.-]+\/[\w.-]+$/.test(repo)) return res.status(503).json({ error: 'not_configured' });
