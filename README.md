@@ -3,7 +3,7 @@
 This project holds two things:
 
 - **The public website.** About us, what an audit covers, published audits and Telegram contact. Visitors see no scanner.
-- **The team area at `/team`.** A private tool, behind a password, that scans code, checks live tokens and makes audit reports as PDFs.
+- **The private team area.** A dashboard for uploading audits, and a tool that scans code, checks live tokens and makes audit reports as PDFs. It has no public address: it opens only at the secret address the owner was given, behind a password. Every other address shows the normal “page not found”.
 
 ## Put it online
 
@@ -12,13 +12,13 @@ This project holds two things:
 3. Add the setting `TEAM_PASSWORD` under Environment Variables. Use at least 10 characters.
 4. Deploy.
 
-Your website is at the address Vercel gives you. The team area is at the same address with `/team` at the end. Nothing on the website links to it.
+Your website is at the address Vercel gives you. The team area is at the secret address the owner was given. Nothing on the website links to it, and the address is not written in this project. To change it, add a setting named `TEAM_PATH` with 20 to 40 letters and numbers; the old address then stops working.
 
 If you change a setting later, redeploy. A new password signs everyone out.
 
 ## Make an audit report
 
-1. Open `/team` and sign in.
+1. Open the team area at its secret address and sign in.
 2. Paste code, choose files, enter a public GitHub project, or enter a contract address.
 3. Read the results. Mark what is fixed and what is not a problem.
 4. Press **Full AI reading**, if it is set up (see below). It adds the problems that the scanner can't see.

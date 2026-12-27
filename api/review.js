@@ -52,7 +52,7 @@ module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'private, no-store');
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).json({ error: 'method' }); }
   if (!ready()) return res.status(503).json({ error: 'not_configured' });
-  if (!isTeam(req)) return res.status(401).json({ error: 'signed_out' });
+  if (!isTeam(req)) return res.status(404).json({ error: 'not_found' }); // strangers are not told this exists
   if (!fromThisSite(req)) return res.status(403).json({ error: 'forbidden' });
   const b = readBody(req) || {}, files = Array.isArray(b.files) ? b.files : [], size = files.reduce((n, f) => n + (f && typeof f.text === 'string' ? f.text.length : 0), 0);
   if (!['read', 'check'].includes(b.step) || (!size && b.step === 'read')) return res.status(400).json({ error: 'bad_request' });

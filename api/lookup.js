@@ -6,7 +6,7 @@ const OTHER = { repo: require('./_lookups/repo'), deps: require('./_lookups/deps
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'private, no-store');
   const what = String(req.query.what || '');
-  if (!isTeam(req)) return res.status(401).json({ error: 'signed_out' });
+  if (!isTeam(req)) return res.status(404).json({ error: 'not_found' }); // strangers are not told this exists
   if (req.method !== (what === 'deps' ? 'POST' : 'GET')) return res.status(405).json({ error: 'method' });
   if (req.method === 'POST' && !fromThisSite(req)) return res.status(403).json({ error: 'forbidden' });
   if (tooMany(req, 'lookup', 90, 600000)) return res.status(429).json({ error: 'rate_limited' });
