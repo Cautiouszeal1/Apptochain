@@ -147,8 +147,11 @@
 
     if (holders) {
       d.h2('Who holds the tokens');
-      d.para(`${holders.by}, a public token data service, listed these largest holders on ${day(holders.at)}.${holders.count ? ' It counts ' + group(holders.count) + ' holders in total.' : ''} Balances change all the time, and nobody can see from this who controls a wallet.`);
+      d.para(holders.partial ? `${holders.by}, a public token data service, had no holder list for this token yet on ${day(holders.at)}. It reported how much the wallet that deployed it still holds.` : `${holders.by}, a public token data service, listed these largest holders on ${day(holders.at)}.${holders.count ? ' It counts ' + group(holders.count) + ' holders in total.' : ''} Balances change all the time, and nobody can see from this who controls a wallet.`);
       d.table([{ t: 'Address', w: 56 }, { t: 'Share of supply', w: 18 }, { t: 'Type', w: 26 }], holders.list.map(h => [[m(h.address)], (h.share * 100).toFixed(h.share < .001 ? 3 : 1) + '%', (h.contract ? 'Contract' : 'Ordinary wallet') + (h.locked ? ', marked as locked' : '') + (h.tag ? ', ' + h.tag : '')]), { size: 8.6 });
+      const mk = holders.market || {}, pc = v => (v * 100).toFixed(v < .01 && v > 0 ? 2 : 1).replace(/\.0$/, '') + '%';
+      const facts = [mk.inDex !== null && mk.inDex !== undefined && ['On a trading exchange', mk.inDex ? 'Yes' : 'Not yet'], mk.buyTax !== null && mk.buyTax !== undefined && ['Tax on buying, as measured', pc(mk.buyTax)], mk.sellTax !== null && mk.sellTax !== undefined && ['Tax on selling, as measured', pc(mk.sellTax)], mk.honeypot !== null && mk.honeypot !== undefined && ['A test sale was blocked', mk.honeypot ? 'Yes' : 'No'], mk.lpLockedShare !== null && mk.lpLockedShare !== undefined && mk.inDex && ['Trading liquidity marked as locked', pc(Math.min(1, mk.lpLockedShare))]].filter(Boolean);
+      if (facts.length) { d.para(`${holders.by} also reported these trading facts. They describe the market on that day, not the code.`); d.facts(facts); }
     }
 
     /* ---------- 4 Scope ---------- */

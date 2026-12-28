@@ -744,6 +744,17 @@
               if (setter && setter.u === u) add('timelock-bypass', u, setter.tok, { f: setter, note: '"' + name + '" decides upgrades, and ' + setter.name + ' can change it without waiting.' });
             }
           }
+          // Tokens written out in full (not inherited): sending to the token's own address, and approvals without increase/decrease
+          const prjFns = (prj.units || []).flatMap(x => x.contracts.flatMap(k => k.fns));
+          const own = n => allFns.find(g => g.name === n && g.bs >= 0 && g.c === c);
+          const mover = own('_transfer') || own('_update') || own('transfer');
+          if (mover && c.kind === 'contract' && !c.abstract && /balance/i.test(c.vars.map(x => x.name).join(' '))) {
+            const mv = mover.u.T.slice(mover.bs, mover.be).map(t => t.v).join(' ');
+            const refusesZero = /!= address \( 0 \)|== address \( 0 \)|ZERO|zero/i.test(mv), mentionsSelf = prjFns.some(g => g.bs >= 0 && g.kind !== 'constructor' && /address \( this \)/.test(g.u.T.slice(g.bs, g.be).map(t => t.v).join(' ')));
+            if (refusesZero && !mentionsSelf) add('self-send-lost', u, mover.tok, { f: mover });
+          }
+          const ap = own('approve');
+          if (ap && !prjFns.some(g => /^(increaseAllowance|decreaseAllowance|increaseApproval|decreaseApproval|safeIncreaseAllowance|permit)$/.test(g.name)) && c.kind === 'contract' && !c.abstract) add('approve-race', u, ap.tok, { f: ap });
           const dsVar = c.vars.find(x => /^_?DOMAIN_SEPARATOR$/i.test(x.name) && !x.constant);
           if (dsVar && allFns.some(f => f.kind === 'constructor' && f.bs >= 0 && study(f, prj).writes.some(w => w.name === dsVar.name)) && !allFns.some(f => f.kind !== 'constructor' && f.bs >= 0 && f.u.T.slice(f.bs, f.be).some((t, i, arr) => t.v === 'chainid' || /^_?(get)?[cC]hain[iI]d$/.test(t.v)))) add('sig-chain', u, dsVar.tok, { c });
           const upg = /Initializable|Upgradeable/.test(unknown + ' ' + c.bases.join(' ')) && allFns.some(f => f.mods.some(m => m.name === 'initializer'));
@@ -814,13 +825,17 @@
     checks(prj, add);
     const findings = [...found.values()].sort((a, b) => RANK[a.sev] - RANK[b.sev] || a.file.localeCompare(b.file) || a.line - b.line);
     const counts = { critical: 0, high: 0, medium: 0, low: 0, info: 0 }; findings.forEach(f => counts[f.sev]++);
+    // A function changes data if it writes storage itself, or calls an internal function that does (transfer -> _transfer).
+    const byName = new Map(); units.forEach(u => u.contracts.forEach(c => c.fns.forEach(g => { if (g.bs >= 0 && !byName.has(c.name + '.' + g.name)) byName.set(c.name + '.' + g.name, g); if (g.bs >= 0 && !byName.has(g.name)) byName.set(g.name, g); })));
+    const changesDeep = (f, seen = new Set()) => { if (seen.has(f) || seen.size > 12) return false; seen.add(f); const s = f.s || f.studied || {}; if (s.writes && s.writes.length) return true; return (s.calls || []).some(q => { const g = byName.get((f.c ? f.c.name + '.' : '') + q.name) || byName.get(q.name); return g && g !== f && changesDeep(g, seen); }); };
+    const paysDeep = (f, seen = new Set()) => { if (seen.has(f) || seen.size > 12) return false; seen.add(f); if (f.paysOut) return true; const s = f.s || f.studied || {}; return (s.calls || []).some(q => { const g = byName.get((f.c ? f.c.name + '.' : '') + q.name) || byName.get(q.name); return g && g !== f && paysDeep(g, seen); }); };
     const contracts = units.flatMap(u => u.contracts.map(c => ({
       name: c.name, kind: c.abstract ? 'abstract contract' : c.kind, file: u.file, line: c.line, endLine: c.endLine, bases: c.bases, traits: c.kind === 'contract' && !c.abstract ? traitsOf(c, prj) : null,
       functions: c.fns.filter(f => f.kind !== 'modifier').map(f => {
         const s = f.s || (f.studied || {}), shut = f.vis === 'internal' || f.vis === 'private';
         return { name: f.kind === 'function' ? f.name : f.kind, line: f.line, endLine: f.endLine, inputs: f.params.map(p => p.type + (p.name ? ' ' + p.name : '')).join(', '), mut: f.mut || '', vis: f.vis || (f.kind === 'function' ? 'public' : ''),
           who: f.kind === 'constructor' || f.ctor ? 'Runs once' : shut ? 'Inside only' : s.role === 'admin' ? 'Owner or admin' : s.role === 'own' ? 'Item owner' : s.role === 'unknown' ? 'Limited' : s.tx ? 'Owner, by tx.origin' : 'Anyone',
-          changes: !!(s.writes && s.writes.length), pays: !!f.paysOut, body: f.bs >= 0 };
+          changes: changesDeep(f), pays: paysDeep(f), body: f.bs >= 0 };
       }),
       powers: (c.powers || []).map(p => ({ k: p.k, fn: p.f ? p.f.name : 'transferOwnership', line: p.f ? p.f.line : c.line, cap: !!p.cap, what: p.what || '' }))
     })));

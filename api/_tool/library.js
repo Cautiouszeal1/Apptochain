@@ -408,6 +408,34 @@ contract Prize {
     maxTxAmount = next;
   }
 }`);
+  add('self-send-lost', 'low', 'stuck', 'Tokens sent to the token’s own address are lost',
+    'Transfers refuse the zero address but accept the token contract’s own address, and nothing can move tokens out of it again. People who paste the token’s address as the receiver lose those tokens for good.',
+    'Refuse transfers to address(this), or add a way to return tokens sent there by mistake.',
+    `contract Token {
+  mapping(address => uint) public balanceOf;
+  function transfer(address to, uint n) external returns (bool) {
+    require(to != address(0));
+    balanceOf[msg.sender] -= n; balanceOf[to] += n; return true;
+  }
+}`, `contract Token {
+  mapping(address => uint) public balanceOf;
+  function transfer(address to, uint n) external returns (bool) {
+    require(to != address(0) && to != address(this));
+    balanceOf[msg.sender] -= n; balanceOf[to] += n; return true;
+  }
+}`);
+  add('approve-race', 'info', 'tidy', 'Changing an approval can be raced',
+    'approve replaces the old amount in one step, and the token has no increaseAllowance or decreaseAllowance. A spender who sees a change coming can use the old amount first and then the new one.',
+    'Add increaseAllowance and decreaseAllowance, or ask wallets to set the approval to zero before changing it.',
+    `contract Token {
+  mapping(address => mapping(address => uint)) public allowance;
+  function approve(address s, uint n) external returns (bool) { allowance[msg.sender][s] = n; return true; }
+}`, `contract Token {
+  mapping(address => mapping(address => uint)) public allowance;
+  function approve(address s, uint n) external returns (bool) { allowance[msg.sender][s] = n; return true; }
+  function increaseAllowance(address s, uint n) external returns (bool) { allowance[msg.sender][s] += n; return true; }
+  function decreaseAllowance(address s, uint n) external returns (bool) { allowance[msg.sender][s] -= n; return true; }
+}`);
   add('owner-pause', 'medium', 'owner', 'The admin can stop all transfers',
     'A pause switch stops every holder from moving tokens until the admin turns it off. It can help in an emergency, but holders depend on that key.',
     'Put the pause behind several keys, give it a time limit, or let holders withdraw while it is on. Say in public who holds it.',
