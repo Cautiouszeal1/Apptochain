@@ -10,7 +10,7 @@ const isGate = slug => { slug = String(slug || ''); if (!/^[A-Za-z0-9]{20,40}$/.
 let missing = null;
 const notFound = res => { if (missing === null) { try { missing = fs.readFileSync(path.join(__dirname, '..', '404.html'), 'utf8'); } catch (e) { missing = '<!DOCTYPE html><title>Page not found</title><h1>Page not found</h1>'; } } res.setHeader('Content-Type', 'text/html; charset=utf-8'); return res.status(404).send(missing); };
 
-const FILES = { 'dash.css': 'text/css', 'dash.js': 'text/javascript', 'edit.js': 'text/javascript', 'editpack.js': 'text/javascript', 'tool.css': 'text/css', 'pdf.js': 'text/javascript', 'engine.js': 'text/javascript', 'library.js': 'text/javascript', 'appscan.js': 'text/javascript', 'applibrary.js': 'text/javascript', 'examples.js': 'text/javascript', 'report.js': 'text/javascript', 'reader.js': 'text/javascript', 'app.js': 'text/javascript' };
+const FILES = { 'dash.css': 'text/css', 'dash.js': 'text/javascript', 'edit.js': 'text/javascript', 'edit.css': 'text/css', 'editpack.js': 'text/javascript', 'tool.css': 'text/css', 'pdf.js': 'text/javascript', 'engine.js': 'text/javascript', 'library.js': 'text/javascript', 'appscan.js': 'text/javascript', 'applibrary.js': 'text/javascript', 'examples.js': 'text/javascript', 'report.js': 'text/javascript', 'reader.js': 'text/javascript', 'app.js': 'text/javascript' };
 const read = f => fs.readFileSync(path.join(__dirname, '_tool', f), 'utf8');
 
 const door = (base, message) => `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Apptochain team</title><style>
