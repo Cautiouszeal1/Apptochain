@@ -80,3 +80,6 @@ input,select,textarea{width:100%;min-height:46px;padding:10px 12px;border:1.5px 
 footer{background:var(--ink);color:#fff;padding:34px 0}footer .in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:18px 48px}footer p{margin-top:6px;max-width:52ch;font-size:15px;color:#b9c0ca}footer nav{display:flex;flex-wrap:wrap;gap:0 22px}footer nav a{display:flex;align-items:center;min-height:44px}
 @media print{.top,.tabs,footer,.console,.tablist,.acts,.chips,.state{display:none!important}body{padding:0;background:#fff;color:#000}.item .more{display:block}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.often{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:700;background:light-dark(#fbf1d3,#2d2a20);color:light-dark(#6b4c00,#d9c27a);vertical-align:2px}
+.why-not{margin-top:12px}.why-not textarea{width:100%;margin-top:6px}.why-not .chips{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px}.why-not .chips .btn{white-space:normal;text-align:left;height:auto}

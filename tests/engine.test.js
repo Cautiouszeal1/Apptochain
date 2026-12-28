@@ -45,6 +45,20 @@ check('accepting ownership is fine', !has('contract A { address owner; address p
 check('a base contract in another file is followed', !E.scan([{ name: 'a.sol', text: 'import "./b.sol"; contract A is B { function setOwner(address n) external mine { owner = n; } }' }, { name: 'b.sol', text: 'contract B { address owner; modifier mine() { require(owner == msg.sender); _; } }' }], L).findings.some(f => f.id === 'open-owner'));
 check('comments and text are ignored', E.scan('contract A { string public x = "selfdestruct(msg.sender)"; /* tx.origin delegatecall */ }', L).score === 100);
 
+// Lessons from 86 published reviews (December 2026)
+const old = body => `pragma solidity 0.6.12; contract C { mapping(address => uint) bal; uint total; uint n; ${body} }`;
+check('a counter going up by one is fine', !has(old('function f() public { n++; } function g() public { n = n + 1; }'), 'old-overflow'));
+check('a subtraction after its own check is fine', !has(old('function f(address to, uint a) public { require(bal[msg.sender] >= a); bal[msg.sender] -= a; bal[to] += a; }'), 'old-overflow'));
+check('a check that itself goes below zero is still caught', has(old('function f(address to, uint a) public { require(bal[msg.sender] - a >= 0); bal[msg.sender] -= a; bal[to] += a; }'), 'old-overflow'));
+check('an unchecked sum with no check is still caught', has('contract C { mapping(address => uint) b; function f(address to, uint a) external { unchecked { b[to] += a; } } }', 'unchecked-maths'));
+check('an unchecked transfer after a check is fine', !has('contract C { mapping(address => uint) b; function f(address to, uint a) external { uint x = b[msg.sender]; require(x >= a); unchecked { b[msg.sender] = x - a; b[to] += a; } } }', 'unchecked-maths'));
+check('wards[msg.sender] == 1 is permission', !has('contract D { mapping(address => uint) wards; mapping(address => uint) bal; uint total; modifier auth { require(wards[msg.sender] == 1); _; } function mint(address u, uint w) external auth { bal[u] += w; total += w; } }', 'open-mint'));
+check('a helper that checks the caller is permission', !has('contract O { address o; address p; function isOwner() public view returns (bool) { return msg.sender == o; } modifier onlyOwner() { require(isOwner()); _; } function setPolicy(address x) external onlyOwner { p = x; } }', 'open-setting'));
+check('isMinter(msg.sender) is permission', !has('contract G { mapping(address => bool) m; mapping(address => uint) bal; uint totalSupply; function isMinter(address a) public view returns (bool) { return m[a]; } modifier onlyMinter() { require(isMinter(msg.sender)); _; } function mint(address to, uint a) external onlyMinter { bal[to] += a; totalSupply += a; } }', 'open-mint'));
+check('reading the network number in assembly is fine', !has('contract C { function id() public view returns (uint c) { assembly { c := chainid() } } }', 'assembly'));
+check('a rescue that skips the held token is fine', !has(L.find(x => x.id === 'owner-sweep').good, 'owner-sweep'));
+check('a bridge burn is only a low note', (E.scan('contract T is ERC20 { address gw; modifier onlyL2Gateway() { require(msg.sender == gw); _; } function bridgeBurn(address a, uint n) external onlyL2Gateway { _burn(a, n); } }', L).findings.find(f => f.id === 'owner-burn-any') || {}).sev === 'low');
+
 // Lessons from real projects
 const facts = (name, text) => A.scan([{ name, text }], AL).facts;
 check('a site’s own prepared message is not an error leak', !app('api/a.js', "class Problem extends Error {}\nmodule.exports = async (req, res) => { try { await x(); } catch (e) { if (e instanceof Problem) return res.status(e.status).json({ error: e.message }); return res.status(500).json({ error: 'Try again' }); } };").includes('app-error'));

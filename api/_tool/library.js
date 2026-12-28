@@ -408,6 +408,82 @@ contract Prize {
     maxTxAmount = next;
   }
 }`);
+  add('owner-pause', 'medium', 'owner', 'The admin can stop all transfers',
+    'A pause switch stops every holder from moving tokens until the admin turns it off. It can help in an emergency, but holders depend on that key.',
+    'Put the pause behind several keys, give it a time limit, or let holders withdraw while it is on. Say in public who holds it.',
+    `contract Token is ERC20, Pausable {
+  address owner = msg.sender;
+  function pause() external { require(msg.sender == owner); _pause(); }
+  function _update(address from, address to, uint n) internal override whenNotPaused { super._update(from, to, n); }
+}`, `contract Token is ERC20 {
+  address owner = msg.sender;
+  function rename() external { require(msg.sender == owner); }
+}`);
+  add('owner-sweep', 'high', 'owner', 'The admin can take tokens that belong to users',
+    'The contract holds tokens that users paid in, but a rescue function lets the admin send any token, in any amount, to any address. Nothing stops it from taking the users’ tokens too.',
+    'Let the rescue function refuse the token the contract holds for users, or allow only the amount above what is owed to them.',
+    `interface IERC20 { function transfer(address, uint) external returns (bool); function transferFrom(address, address, uint) external returns (bool); }
+contract Escrow {
+  address owner = msg.sender; IERC20 usdc; mapping(address => uint) held;
+  function pay(uint n) external { usdc.transferFrom(msg.sender, address(this), n); held[msg.sender] += n; }
+  function rescue(address token, address to, uint n) external {
+    require(msg.sender == owner);
+    IERC20(token).transfer(to, n);
+  }
+}`, `interface IERC20 { function transfer(address, uint) external returns (bool); function transferFrom(address, address, uint) external returns (bool); }
+contract Escrow {
+  address owner = msg.sender; IERC20 usdc; mapping(address => uint) held;
+  function pay(uint n) external { usdc.transferFrom(msg.sender, address(this), n); held[msg.sender] += n; }
+  function rescue(address token, address to, uint n) external {
+    require(msg.sender == owner);
+    require(token != address(usdc));
+    IERC20(token).transfer(to, n);
+  }
+}`);
+  add('owner-upgrade', 'medium', 'owner', 'The admin can replace the code at once',
+    'The contract can be upgraded, and one admin key decides when. New code could change any rule or balance, and users get no time to leave first.',
+    'Put upgrades behind a timelock, so changes are announced days before they happen, or behind several keys.',
+    `contract Vault is UUPSUpgradeable, OwnableUpgradeable {
+  function _authorizeUpgrade(address) internal override onlyOwner {}
+}`, `contract Vault is UUPSUpgradeable {
+  address immutable timelock;
+  constructor(address t) { timelock = t; }
+  function _authorizeUpgrade(address) internal override { require(msg.sender == timelock); }
+}`);
+  add('timelock-bypass', 'medium', 'owner', 'The admin can replace the timelock, then act at once',
+    'Upgrades must come from the timelock address, but an admin can change that address in one call. Naming themselves as the timelock removes the waiting time.',
+    'Let only the timelock itself change the timelock address.',
+    `contract Token is UUPSUpgradeable {
+  address admin = msg.sender; address timelock;
+  function setTimelock(address t) external { require(msg.sender == admin); timelock = t; }
+  function _authorizeUpgrade(address) internal override { require(msg.sender == timelock); }
+}`, `contract Token is UUPSUpgradeable {
+  address timelock;
+  function setTimelock(address t) external { require(msg.sender == timelock); timelock = t; }
+  function _authorizeUpgrade(address) internal override { require(msg.sender == timelock); }
+}`);
+  add('owner-burn-any', 'medium', 'owner', 'The admin can burn tokens from any wallet',
+    'A burn function takes tokens from an address the admin chooses, without that holder’s approval.',
+    'Burn only the caller’s own tokens, or spend the holder’s approval first.',
+    `contract Token is ERC20 {
+  address burner;
+  function burn(address from, uint n) external { require(msg.sender == burner); _burn(from, n); }
+}`, `contract Token is ERC20 {
+  function burnFrom(address from, uint n) external { _spendAllowance(from, msg.sender, n); _burn(from, n); }
+}`);
+  add('sig-chain', 'low', 'sign', 'A signature could work on two networks after a split',
+    'The signing domain, which includes the network number, is worked out once when the contract is made and kept. If the network ever splits, a signature made on one copy also works on the other.',
+    'Work the domain out again when the network number differs from the one it was made with, as OpenZeppelin’s EIP712 does.',
+    `contract Token {
+  bytes32 public DOMAIN_SEPARATOR;
+  constructor() { DOMAIN_SEPARATOR = keccak256(abi.encode(block.chainid, address(this))); }
+  function permit(address o, bytes32 h, uint8 v, bytes32 r, bytes32 s) external { require(ecrecover(keccak256(abi.encodePacked(DOMAIN_SEPARATOR, h)), v, r, s) == o); }
+}`, `contract Token {
+  bytes32 immutable CACHED; uint immutable CHAIN = block.chainid;
+  constructor() { CACHED = keccak256(abi.encode(block.chainid, address(this))); }
+  function domain() public view returns (bytes32) { return block.chainid == CHAIN ? CACHED : keccak256(abi.encode(block.chainid, address(this))); }
+  function permit(address o, bytes32 h, uint8 v, bytes32 r, bytes32 s) external { require(ecrecover(keccak256(abi.encodePacked(domain(), h)), v, r, s) == o); }
+}`);
   add('owner-single-step', 'info', 'owner', 'Ownership moves in one step',
     'A typing mistake in the new address loses the contract for good.',
     'Use a two-step transfer, such as Ownable2Step, where the new owner must accept.',
@@ -777,14 +853,14 @@ contract A {
   address owner = msg.sender; uint price; event PriceSet(uint next);
   function setPrice(uint next) external { require(msg.sender == owner); price = next; emit PriceSet(next); }
 }`);
-  add('assembly', 'info', 'tidy', 'This part is written in assembly',
-    'The compiler’s usual safety checks do not apply here, so mistakes are easy to miss.',
+  add('assembly', 'info', 'tidy', 'Assembly here writes storage, calls out or creates contracts',
+    'The compiler’s usual safety checks do not apply inside assembly. This block does more than read values: it writes storage, calls another contract or creates one, so a mistake can change balances or settings. Assembly that only reads, such as the network number or a code size, is not listed.',
     'Have a person read it closely, and explain each block in a comment.',
-    `contract Size {
-  function size(address a) public view returns (uint n) { assembly { n := extcodesize(a) } }
+    `contract Store {
+  function put(bytes32 slot, address a) public { assembly { sstore(slot, a) } }
 }`, `contract Size {
-  function size(address a) public view returns (uint) { return a.code.length; }
-}`, 127);
+  function size(address a) public view returns (uint n) { assembly { n := extcodesize(a) } }
+}`);
   add('unlimited-approval', 'low', 'tidy', 'The contract approves unlimited spending',
     'If the approved contract is ever broken, every token held here can be taken.',
     'Approve only the amount needed for each action.',
@@ -821,5 +897,32 @@ contract A {
   // Limited to 100 by the caller
   uint x;
 }`);
+  /* When a result is usually fine, and reasons a reviewer can pick when marking it "not a problem".
+     Taken from how these results were judged in Apptochain's published reviews. "often" marks the checks that were
+     right less than a quarter of the time there, so they are shown as worth a quick look rather than a warning. */
+  const HINTS = {
+    'floating-pragma': [1, 'Usually fine when the project’s build settings fix one compiler version, or the tests used one fixed version.', ['The project’s build settings fix one compiler version.', 'We tested with one fixed version, which this report names.']],
+    'old-compiler': [1, 'Usually fine for code written when that version was normal, as long as it was tested with it.', ['This version was usual when the code was written, and the tests passed with it.', 'The project fixes this version on purpose, so that everyone gets the same code.']],
+    'zero-address': [1, 'Usually fine when only the deployer or an admin sets this address, because a mistake would be noticed at once.', ['Only the person who sets up the contract, or its admin, can choose this address.', 'A wrong address would be noticed at once, and it can be set again.']],
+    'old-overflow': [1, 'Usually fine when the code checks the sum itself, or the numbers can’t get that large.', ['The code checks these sums itself, or the numbers can’t get that large.', 'Each subtraction comes after a check of the same balance.']],
+    'unchecked-maths': [1, 'Usually fine when a check just before, or the total supply, keeps the numbers in range.', ['A check just before, or the total supply, keeps these numbers in range.']],
+    assembly: [1, 'Fine when a person has read the block and the tests use it.', ['We read these lines by hand, and the tests used them.']],
+    'no-event': [1, 'Fine when the change already leaves another record, such as a Transfer event, or is made only once at set-up.', ['This change already leaves a record, such as a Transfer event.', 'This setting is chosen once, when the contract is set up.']],
+    'unchecked-token': [1, 'Fine when the token always stops the transaction if a transfer fails.', ['This token stops the transaction if a transfer fails, so a failure can’t go unnoticed.']],
+    'default-visibility': [1, 'Fine when the function is meant to be open to everyone.', ['This function is meant to be open to everyone, as in any token.']],
+    'todo-left': [1, 'Fine when the note is only a comment and the code is finished.', ['This is a comment, and it does not change what the code does.']],
+    'supply-one-wallet': [1, 'Fine when the first holder shares the supply out as planned. Check on the blockchain where it went.', ['The first holder shares the supply out. Check on the blockchain where it went.']],
+    'growing-loop': [0, 'Fine when only an admin can add to the list and it stays short.', ['Only an admin can add to this list, so it stays short.']],
+    'sig-zero': [0, 'Fine when a later step refuses the empty address.', ['A later step refuses the empty address, so such a signature can’t be used.']],
+    'owner-single-step': [0, 'Fine when the owner is a wallet that needs several keys, or ownership is meant to be handed over only once.', ['The owner is a wallet that needs several keys.', 'Ownership was given up, so it can’t be handed over by mistake.']],
+    'owner-mint': [0, 'Less serious when a limit in the code caps how much can be created, or only a trusted contract can create tokens.', ['A limit in the code caps how much can be created, which the tests confirmed.', 'Only a trusted contract of the project can create tokens.']],
+    'open-setting': [0, 'Fine when anyone is meant to call it, for example to bring rewards up to date.', ['Anyone may call this on purpose. It only brings values up to date.']],
+    'locked-ether': [0, 'Fine when all ether that comes in goes straight out again.', ['All ether that comes in goes straight out again.']],
+    'owner-burn-any': [0, 'Expected for bridged tokens, where the bridge burns tokens that leave this network, and for penalties (slashing).', ['This is the bridge burning tokens that leave this network.', 'This is a penalty the project announces: slashing a stake.']],
+    'owner-upgrade': [0, 'Less serious when the admin is a timelock or a wallet that needs several keys. Check on the blockchain who holds the role.', ['The admin is a timelock, so upgrades are announced first.', 'The admin is a wallet that needs several keys.']],
+    'owner-pause': [0, 'Less serious when the pause is held by several keys and is meant for emergencies only.', ['The pause is held by a wallet that needs several keys.']]
+  };
+  L.forEach(x => { const h = HINTS[x.id]; x.often = !!(h && h[0]); x.fine = h ? h[1] : ''; x.reasons = h ? h[2] : []; });
+
   return L;
 });

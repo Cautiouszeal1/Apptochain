@@ -270,11 +270,20 @@
     }
 
     // Who may call: look at require(...), if (...) revert and modifiers
+    // A short helper such as isOwner() or _isAdmin() that compares the caller counts as a check of the caller.
+    const senderFn = i => {
+      if (T[i].k !== 'id' || v(i + 1) !== '(' || v(i - 1) === '.' || P[i + 1] !== i + 2 || !f.c) return false;
+      const d = (() => { for (const c of fam.all) { const x = c.fns.find(g => g.name === v(i) && g.bs >= 0); if (x) return x; } return null; })();
+      if (!d || d === f || d.be - d.bs > 40) return false;
+      const DT = d.u.T, dv = k => (k >= 0 && k < DT.length ? DT[k].v : '');
+      for (let k = d.bs; k < d.be; k++) if ((dv(k) === 'msg' && dv(k + 2) === 'sender') || dv(k) === '_msgSender') return true;
+      return false;
+    };
     const clause = (x, y, reverting) => {
       let res = '';
       for (let p = x; p <= y;) {
         let q = p; while (q <= y && v(q) !== '&&' && v(q) !== '||') q++;
-        const sender = has(p, q - 1, isSender), tx = has(p, q - 1, i => v(i) === 'tx' && v(i + 2) === 'origin');
+        const sender = has(p, q - 1, i => isSender(i) || senderFn(i)), tx = has(p, q - 1, i => v(i) === 'tx' && v(i + 2) === 'origin');
         if (tx && !sender) s.tx = true;
         else if (sender && !tx) {
           const zero = has(p, q - 1, i => v(i) === 'address' && v(i + 1) === '(' && /^(0|0x0+)$/.test(v(i + 2)));
@@ -286,8 +295,10 @@
           const neg = v(first) === '!';
           let ok = false;
           const near = has(p, q - 1, i => isSender(i) && (/^(==|!=)$/.test(v(i - 1)) || /^(==|!=)$/.test(v(v(i) === 'msg' ? i + 3 : v(i + 1) === '(' ? i + 3 : i + 1)) || (v(i - 1) === '(' && v(i - 2) === 'address')));
-          const acts = has(p, q - 1, i => T[i].k === 'id' && v(i + 1) === '(' && has(i + 1, P[i + 1], isSender) && /transfer|send|mint|pay|approve|call|deposit|withdraw|claim|burn|swap|balance|onERC|onFlash|allowance/i.test(v(i)));
-          if (zero || rel || acts || (num && inIdx)) ok = false;
+          const acts = has(p, q - 1, i => T[i].k === 'id' && v(i + 1) === '(' && has(i + 1, P[i + 1], isSender) && !/^_?(is|has|can|check)[A-Z_]/.test(v(i)) && /transfer|send|mint|pay|approve|call|deposit|withdraw|claim|burn|swap|balance|onERC|onFlash|allowance/i.test(v(i)));
+          const roleList = inIdx && has(p, q - 1, i => T[i].k === 'id' && v(i + 1) === '[' && has(i + 1, P[i + 1], isSender) && /ward|auth|admin|minter|minting|operator|role|whitelist|allowlist|owner|manager|governor|keeper|trusted|guardian|relayer|signer|controller/i.test(v(i)));
+          if (roleList && !acts && !zero && (num || rel)) ok = true;
+          else if (zero || rel || acts || (num && inIdx && !roleList)) ok = false;
           else if (eq) ok = !reverting && (near || inIdx); else if (ne) ok = reverting && (near || inIdx);
           else ok = reverting ? neg : !neg;
           if (ok) { const own = has(p, q - 1, i => v(i) === 'ownerOf' || (v(i) === ']' && v(i + 1) === '.') || (v(i) === '[' && !has(i, P[i], isSender))); res = res === 'admin' ? res : own ? 'own' : 'admin'; }
@@ -327,7 +338,8 @@
       f.mods.forEach(m => {
         if (LOCKMOD.test(m.name)) { s.lock = true; return; }
         const d = fam.all.map(c => c.mods.find(x => x.name === m.name)).find(Boolean);
-        if (d) { const z = study(d, prj); if (z.role) { if (s.role !== 'admin') s.role = z.role; } else if (z.tx) s.tx = true; if (z.lock) s.lock = true; }
+        const passesSender = v(m.tok + 1) === '(' && has(m.tok + 1, P[m.tok + 1], isSender);
+        if (d) { const z = study(d, prj); if (z.role) { if (s.role !== 'admin') s.role = z.role; } else if (z.tx) s.tx = true; else if (passesSender && ROLEWORD.test(m.name) && z.conds.length) s.role = 'admin'; if (z.lock) s.lock = true; }
         else if (BENIGN.test(m.name)) { /* no effect on who may call */ }
         else if (ROLEWORD.test(m.name)) s.role = 'admin';
         else if (!prj.byName.has(m.name) && !s.role) s.role = 'unknown';
@@ -350,8 +362,8 @@
       const minor = openEnded || !ver ? 8 : (+ver[1]) * 100 + (+ver[2]), patch = ver && !openEnded ? +(ver[3] || 0) : 0;
       u.old = minor < 8; u.minor = minor;
       if (solPragma) {
-        if (/[\^>~*]|\bx\b/.test(solPragma.text)) add('floating-pragma', u, solPragma.tok);
-        if (minor < 8) add('old-compiler', u, solPragma.tok, { note: 'This file allows Solidity ' + ver[0] + '.' });
+        if (/[\^>~*]|\bx\b/.test(solPragma.text)) add('floating-pragma', u, solPragma.tok, { sev: 'info' });
+        if (minor < 8) add('old-compiler', u, solPragma.tok, { note: 'This file allows Solidity ' + ver[0] + '.', sev: minor < 500 ? undefined : 'info' });
       }
       const rtl = /[\u202A-\u202E\u2066-\u2069]/.exec(u.src);
       if (rtl) add('hidden-character', u, null, { line: u.src.slice(0, rtl.index).split('\n').length });
@@ -473,8 +485,8 @@
             else if (!initMod && !initFlag) {
               const mint = s.calls.find(q => /^_(mint|issue)$/i.test(q.name));
               const supply = s.writes.find(w => /^_?totalSupply_?$/.test(w.name) && /^(\+=|=)$/.test(w.op));
-              if (/mint|issue/i.test(f.name) && (mint || supply) && !/msg \. value|proof|max\w*supply|supply\w*cap|\bcap\b|transferFrom|signature|maxMint|claimed|MAX_/i.test(bodyText)) add('open-mint', u, (mint || supply).tok, { f });
-              else if (f.params.length + (/^(un)?pause$/i.test(f.name) ? 1 : 0) && /^(set(?!ApprovalForAll)[A-Z_]\w*|update[A-Z]\w*|change[A-Z]\w*|(un)?pause|(add|remove)(Admin|Owner|Minter|Operator|Signer|Manager|Whitelist|Blacklist|ToWhitelist|ToBlacklist|Authorized)\w*|(un)?(blacklist|whitelist|block|ban|freeze)\w*|exclude\w*|include\w*|rescue\w*|sweep\w*|recoverERC20\w*|withdraw(All|Fees?|Tokens?|ETH|Eth|BNB|Funds|Stuck\w*))$/.test(f.name) && s.writes.some(w => !w.own && !at(w.tok) && (!w.rhs || s.has(w.rhs[0], w.rhs[1], isParam) || w.keyed || /pause/i.test(f.name))) && !s.conds.some(q => s.has(q.r[0], q.r[1], s.isSender))) {
+              if (/mint|issue/i.test(f.name) && (mint || supply) && !/msg \. value|proof|max\w*supply|supply\w*cap|\bcap\b|transferFrom|signature|maxMint|claimed|MAX_|balanceOf \( address \( this \) \)|getReserves|inflation|interval|previewMint|convertTo/i.test(bodyText) && !f.params.some(q => /^(shares|assets)$/.test(q.name))) add('open-mint', u, (mint || supply).tok, { f });
+              else if (f.params.length + (/^(un)?pause$/i.test(f.name) ? 1 : 0) && /^(set(?!ApprovalForAll)[A-Z_]\w*|update(?!Pool|Rewards?|Index|Checkpoint|Accumulat)[A-Z]\w*|change[A-Z]\w*|(un)?pause|(add|remove)(Admin|Owner|Minter|Operator|Signer|Manager|Whitelist|Blacklist|ToWhitelist|ToBlacklist|Authorized)\w*|(un)?(blacklist|whitelist|block|ban|freeze)\w*|exclude\w*|include\w*|rescue\w*|sweep\w*|recoverERC20\w*|withdraw(All|Fees?|Tokens?|ETH|Eth|BNB|Funds|Stuck\w*))$/.test(f.name) && s.writes.some(w => !w.own && !at(w.tok) && (!w.rhs || s.has(w.rhs[0], w.rhs[1], isParam) || w.keyed || /pause/i.test(f.name))) && !s.conds.some(q => s.has(q.r[0], q.r[1], s.isSender))) {
                 const w = s.writes.find(q => !q.own); add('open-setting', u, w.tok, { f, note: 'Anyone can call ' + f.name + ' and change "' + w.name + '".' });
               }
             }
@@ -563,15 +575,38 @@
           }
 
           /* --- maths --- */
+          // Sums that can't go wrong in practice: a counter going up by one, a subtraction right after a check of the
+          // same two values, an addition matched by a checked subtraction of the same amount, and values that are
+          // checked again straight after. These come up in almost every token and were the scanner's main noise.
+          const KW = /^(require|assert|if|return|msg|block|tx|uint\d*|int\d*|address|bool|true|false|this|type|max|min)$/;
+          const idsIn = (x, y) => { const o = new Set(); for (let k = x; k <= y; k++) if (T[k] && T[k].k === 'id' && !KW.test(v(k)) && v(k - 1) !== '.') o.add(v(k)); return o; };
+          const stmtEnd = k => { while (k < b && v(k) !== ';' && v(k) !== '}') k = P[k] > k ? P[k] + 1 : k + 1; return k; };
+          const rootBefore = k => { let r = k - 1; while (r > a && (v(r) === ']' || v(r) === ')')) r = P[r] - 1; while (r > a && v(r - 1) === '.') r -= 2; return v(r); };
+          const compared = (before, names) => s.conds.some(q => q.tok < before && s.has(q.r[0], q.r[1], z => /^(<|>|<=|>=)$/.test(v(z))) && !s.has(q.r[0], q.r[1], z => v(z) === '-' && names.length > 1 && v(z + 1) === names[1]) && (() => { const c = idsIn(q.r[0], q.r[1]); return names.every(n => c.has(n)); })());
+          const inUnchecked = k => { for (let i = a + 1; i < k; i++) if (v(i) === 'unchecked' && v(i + 1) === '{' && P[i + 1] > k) return true; return false; };
+          const checkedOpWith = (name, except) => { for (let k = a + 1; k < b; k++) if (k !== except && /^(-=|\+=|-|\+)$/.test(v(k)) && v(k + 1) === name && !inUnchecked(k)) return true; return false; };
+          const guardedSubWith = name => { for (let k = a + 1; k < b; k++) if ((v(k) === '-' || v(k) === '-=') && v(k + 1) === name && compared(k, [rootBefore(k), name])) return true; return false; };
+          const safeOp = (k, checkedHere) => {
+            const op = v(k), end = stmtEnd(k), right = idsIn(k + 1, end - 1), left = rootBefore(k);
+            const rt = T.slice(k + 1, end).map(t => t.v).join(' ');
+            if (op === '++' || ((op === '+=' || op === '+') && /^1\b/.test(rt) && (right.size === 0 || T[k + 1].k === 'num'))) return true;
+            if (/gasleft|msg \. value$/.test(rt) || /^(now|block \. timestamp)$/.test(T.slice(Math.max(a, k - 3), k).map(t => t.v).join(' ').replace(/^.*?(now|block \. timestamp)$/, '$1'))) return true;
+            if ([...right].length && T.slice(k + 1, end).every(t => t.k === 'num' || /^(\*|\+|\(|\)|days|weeks|hours|minutes|seconds)$/.test(t.v))) return true;
+            const first = T[k + 1] && T[k + 1].k === 'id' ? v(k + 1) : '';
+            if (op === '-=' || op === '-') { if (first && compared(k, [left, first])) return true; if (T[k + 1] && T[k + 1].k === 'num' && compared(k + 1, [left])) return true; if (first && /supply|total/i.test(left) && (guardedSubWith(first) || checkedOpWith(first, k))) return true; }
+            if ((op === '+=' || op === '+') && first && (checkedOpWith(first, k) || guardedSubWith(first) || (!checkedHere && s.writes.some(w => w.op === '-=' && w.rhs && v(w.rhs[0]) === first && compared(w.tok, [w.name, first]))))) return true;
+            return false;
+          };
+          const safeWrite = q => { const k = q.tok + (() => { let j = q.tok + 1; while (v(j) === '[' || v(j) === '.') j = v(j) === '[' ? P[j] + 1 : j + 2; return j - q.tok; })(); if (q.op === '++') return true; if (q.op === '=' && q.rhs) { for (let z = q.rhs[0]; z <= q.rhs[1]; z++) if (/^[-+*]$/.test(v(z))) return safeOp(z, false); return false; } return safeOp(k, false); };
           if (u.old && !reads && !isLib) {
-            const w = s.writes.find(q => (!usesSafeMath || (q.rhs && s.has(q.rhs[0], q.rhs[1], isParam))) && /^(\+=|-=|\*=|\+\+|--)$/.test(q.op) && (q.op !== '++' || !/^(i|j|k|count|counter|nonce|id)$/i.test(q.name)) || (q.op === '=' && q.rhs && (!usesSafeMath || s.has(q.rhs[0], q.rhs[1], isParam)) && s.has(q.rhs[0], q.rhs[1], i => /^[-+*]$/.test(v(i)) && (T[i - 1].k !== 'num' || T[i + 1].k !== 'num'))));
-            const mul = !w && (() => { for (const [n, L] of s.locals) if (L.init && s.has(L.init[0], L.init[1], i => /^[*+-]$/.test(v(i)) && (isParam(i - 1) || isParam(i + 1) || v(i - 1) === ']' ))) return L.tok; return -1; })();
-            const cond = !w && !(mul > 0) && s.conds.find(q => s.has(q.r[0], q.r[1], i => v(i) === '-' && (isParam(i + 1) || isParam(i - 1))));
+            const w = s.writes.find(q => !safeWrite(q) && ((!usesSafeMath || (q.rhs && s.has(q.rhs[0], q.rhs[1], isParam))) && /^(\+=|-=|\*=|\+\+|--)$/.test(q.op) && (q.op !== '++' || !/^(i|j|k|count|counter|nonce|id)$/i.test(q.name)) || (q.op === '=' && q.rhs && (!usesSafeMath || s.has(q.rhs[0], q.rhs[1], isParam)) && s.has(q.rhs[0], q.rhs[1], i => /^[-+*]$/.test(v(i)) && (T[i - 1].k !== 'num' || T[i + 1].k !== 'num')))));
+            const mul = !w && (() => { for (const [n, L] of s.locals) if (L.init && s.has(L.init[0], L.init[1], i => /^[*+-]$/.test(v(i)) && (isParam(i - 1) || isParam(i + 1) || v(i - 1) === ']' ) && !safeOp(i, false)) && !s.conds.some(q => q.tok > L.tok && s.has(q.r[0], q.r[1], z => v(z) === n))) return L.tok; return -1; })();
+            const cond = !w && !(mul > 0) && s.conds.find(q => s.has(q.r[0], q.r[1], i => v(i) === '-' && (isParam(i + 1) || isParam(i - 1)) && !safeOp(i, false)));
             const tok = w ? w.tok : mul > 0 ? mul : cond ? cond.tok : -1;
             if (tok > 0) add('old-overflow', u, tok, { f });
           }
           for (let i = a + 1; i < b; i++) if (v(i) === 'unchecked' && v(i + 1) === '{') {
-            let risky = -1; for (let j = i + 2; j < P[i + 1]; j++) if (/^(-|-=|\+=|\*|\*=|\+)$/.test(v(j)) && !(v(j) === '+' && v(j + 1) === '1')) { risky = j; break; }
+            let risky = -1; for (let j = i + 2; j < P[i + 1]; j++) if (/^(-|-=|\+=|\*|\*=|\+)$/.test(v(j)) && !(v(j) === '+' && v(j + 1) === '1') && !safeOp(j, true)) { risky = j; break; }
             if (risky > 0 && !isLib) { add('unchecked-maths', u, risky, { f, note: s.conds.some(q => q.tok < i && s.has(q.r[0], q.r[1], z => /^(<|>|<=|>=)$/.test(v(z)))) ? 'A limit is checked earlier in this function, so confirm it covers these numbers.' : 'No limit is checked before this block.', sev: s.conds.some(q => q.tok < i && s.has(q.r[0], q.r[1], z => /^(<|>|<=|>=)$/.test(v(z)))) ? 'info' : undefined }); break; }
           }
           for (let i = a + 1; i < b; i++) if (v(i) === '/') {
@@ -610,7 +645,12 @@
             const headLen = (() => { for (let i = l.head[0]; i <= l.head[1]; i++) if (v(i) === 'length' && v(i - 1) === '.') { let r = i - 2; if (v(r) === ']') r = P[r] - 1; const L = s.locals.get(v(r)), V = varOf(v(r)); if ((V && /\[\]/.test(V.type)) || (L && L.loc === 'storage')) return i; if (L && L.init && !L.param) return -1; } return -1; })();
             const cached = headLen < 0 && (() => { for (let i = l.head[0]; i <= l.head[1]; i++) { const L = s.locals.get(v(i)); if (L && L.init && v(L.init[1]) === 'length' && varOf(v(L.init[0]))) return i; } return -1; })();
             const tk = headLen > 0 ? headLen : cached > 0 ? cached : -1;
-            if (tk > 0 && !reads && !ctor && !requirePay) add('growing-loop', u, tk, { f });
+            if (tk > 0 && !reads && !ctor && !requirePay) {
+              let r = tk - 2; if (v(r) === ']') r = P[r] - 1; const arr = v(r);
+              const growers = allFns.filter(g => g.bs >= 0 && study(g, prj).writes.some(w => w.name === arr && w.op === 'push'));
+              const adminOnly = growers.length > 0 && growers.every(g => study(g, prj).role === 'admin' || g.kind === 'constructor');
+              add('growing-loop', u, tk, { f, sev: adminOnly ? 'info' : undefined, note: adminOnly ? 'Only an admin can add to "' + arr + '", so it stays as long as the admin lets it grow.' : undefined });
+            }
             for (let i = l.body[0]; i <= l.body[1]; i++) if (v(i) === 'msg' && v(i + 2) === 'value') { add('loop-value', u, i, { f }); break; }
           });
           for (let i = a + 1; i < b; i++) if (v(i) === '==') {
@@ -626,14 +666,16 @@
           if (minor < 6) for (let i = a + 1; i < b; i++) if (v(i) === 'length' && v(i - 1) === '.' && (/^(--|-=)$/.test(v(i + 1)) || (v(i + 1) === '=' && s.has(i + 2, i + 8, isParam)))) { add('array-length', u, i, { f }); break; }
 
           /* --- housekeeping --- */
-          if (!f.vis && f.kind === 'function' && !f.oldCtor && minor < 5 && !isLib) add('default-visibility', u, f.tok, { f, sev: s.writes.length || f.paysOut || kill ? undefined : 'low' });
-          const asm = (() => { for (let i = a + 1; i < b; i++) if (v(i) === 'assembly' && (v(i + 1) === '{' || T[i + 1].k === 'str' || v(i + 1) === '(')) return i; return -1; })();
+          if (!f.vis && f.kind === 'function' && !f.oldCtor && minor < 5 && !isLib && !/^(transfer|transferFrom|approve|balanceOf|allowance|totalSupply|name|symbol|decimals|approveAndCall|increaseApproval|decreaseApproval)$/.test(f.name) && !/^(view|pure|constant)$/.test(f.mut)) add('default-visibility', u, f.tok, { f, sev: s.writes.length || f.paysOut || kill ? undefined : 'low' });
+          // Assembly that only reads (the network number, code size, a storage position, signature parts, maths) is ordinary.
+          // Only blocks that write storage, call out, create contracts or end the contract are worth a look.
+          const asm = (() => { for (let i = a + 1; i < b; i++) if (v(i) === 'assembly' && (v(i + 1) === '{' || T[i + 1].k === 'str' || v(i + 1) === '(')) { let o = i + 1; while (o < b && v(o) !== '{') o++; for (let k = o; k <= P[o]; k++) if (/^(sstore|tstore|call|callcode|delegatecall|staticcall|create|create2|selfdestruct|suicide|log[0-4])$/.test(v(k)) && v(k + 1) === '(') return i; } return -1; })();
           if (asm > 0 && !isLib) add('assembly', u, asm, { c });
           const appr = s.ext.find(x => /^(safe)?(approve|forceApprove|IncreaseAllowance)$/i.test(x.name) && /type \( uint256 \) \. max|type \( uint \) \. max|uint256 \( - 1 \)|uint \( - 1 \)|2 \*\* 256 - 1|MAX_INT|MAX_UINT/.test(rx(x.open, P[x.open])));
           if (appr) add('unlimited-approval', u, appr.tok, { f });
           if ((ctor || s.role === 'admin' || initMod) && !isLib) {
             const w = s.writes.find(q => !q.keyed && q.op === '=' && q.rhs && q.rhs[0] === q.rhs[1] && isParam(q.rhs[0]) && /^address/.test(s.locals.get(v(q.rhs[0])).type) && !s.conds.some(z => s.has(z.r[0], z.r[1], i => v(i) === v(q.rhs[0]))) && !s.calls.some(z => /zero|valid|notNull|nonZero/i.test(z.name) && z.args.some(r => s.has(r[0], r[1], i => v(i) === v(q.rhs[0])))) && !f.mods.some(m => /zero|valid|null/i.test(m.name)));
-            if (w) add('zero-address', u, w.tok, { f, note: '"' + w.name + '" is set without checking for address(0).' });
+            if (w) add('zero-address', u, w.tok, { f, c, sev: 'info', note: '"' + w.name + '" is set without checking for address(0).' });
           }
 
           /* --- what the owner can do --- */
@@ -650,16 +692,31 @@
             if (listW) { powers.push({ k: 'blocklist', f }); add('owner-blocklist', u, listW.tok, { f }); }
             const gate = s.writes.find(w => !w.keyed && /trad(ing|e)|launched|canTransfer|transferEnabled|transfersEnabled|marketOpen/i.test(w.name) && w.op === '=' && !/time|block|at$|start/i.test(w.name));
             if (gate) { const twoWay = gate.rhs && s.has(gate.rhs[0], gate.rhs[1], i => isParam(i) || v(i) === 'false' || v(i) === '!'); powers.push({ k: 'trading', f, cap: !twoWay }); if (twoWay) add('owner-trading', u, gate.tok, { f }); }
-            const pz = s.writes.find(w => /^_?paused$/i.test(w.name)) || s.calls.find(q => q.name === '_pause'); if (pz) powers.push({ k: 'pause', f });
+            const pz = s.writes.find(w => /^_?paused$/i.test(w.name) && !(w.rhs && v(w.rhs[0]) === 'false')) || s.calls.find(q => q.name === '_pause'); if (pz) { powers.push({ k: 'pause', f }); if (/ERC20|Token|Coin/i.test(unknown + ' ' + c.name + ' ' + c.bases.join(' ')) && allFns.some(g => /^(_update|_transfer|_beforeTokenTransfer|transfer|transferFrom)$/.test(g.name) && g.bs >= 0 && (g.mods.some(m => /whenNotPaused|notPaused/i.test(m.name)) || g.u.T.slice(g.bs, g.be).some(t => /^_?paused\w*$/i.test(t.v))))) add('owner-pause', u, pz.tok, { f }); }
             const lim = s.writes.find(w => !w.keyed && /max\w*(tx|transaction|wallet|transfer|buy|sell|hold)/i.test(w.name) && w.rhs && s.has(w.rhs[0], w.rhs[1], isParam)); if (lim) { const cap = bounded(isParam); powers.push({ k: 'limits', f, cap }); if (!cap) add('owner-limits', u, lim.tok, { f }); }
             const takes = [...pays, ...fixedPays].find(x => { const r = x.value ? [x.recv[1], x.open] : x.args[0] || [0, -1]; return selfBal(r[0], r[1]) || s.has(r[0], r[1], isParam) || T.slice(r[0], r[1] + 1).some(t => { const L = s.locals.get(t.v); return L && L.init && selfBal(L.init[0], L.init[1]); }); }) || tokenMoves.find(x => x.name !== 'transferFrom' && x.name !== 'safeTransferFrom');
             if (takes) { powers.push({ k: 'withdraw', f }); const holds = allFns.some(g => g.bs >= 0 && g !== f && (g.vis === 'public' || g.vis === 'external') && study(g, prj).writes.some(w => w.own && /balance|deposit|stak|share|sav(ed|ing)|user|position|credit|owed|fund/i.test(w.name))); if (holds) add('owner-drain', u, takes.tok, { f }); }
             if (f.name === '_authorizeUpgrade' || /^upgradeTo/.test(f.name) || s.writes.some(w => /implementation|logic/i.test(w.name))) powers.push({ k: 'upgrade', f });
+            // A rescue function that can send away any token, in a contract that holds users' tokens
+            const sweep = tokenMoves.find(x => (x.name === 'transfer' || x.name === 'safeTransfer') && s.has(x.recv[0], x.recv[1], i => isParam(i) && /^address/.test((s.locals.get(v(i)) || {}).type || '')));
+            if (sweep) {
+              const tokenParam = T.slice(sweep.recv[0], sweep.recv[1] + 1).map(t => t.v).find(n => (s.locals.get(n) || {}).param);
+              const excluded = s.conds.some(q => s.has(q.r[0], q.r[1], i => v(i) === tokenParam) && s.has(q.r[0], q.r[1], i => /^(!=|==)$/.test(v(i))));
+              const pullsIn = allFns.some(g => g.bs >= 0 && g.kind !== 'constructor' && g !== f && study(g, prj).ext.some(x => (/^(safeT|t)ransferFrom$/.test(x.name) && x.args.length >= 3 && T.slice(x.args[1][0], x.args[1][1] + 1).some(t => t.v === 'this')) || /^(receiveWithAuthorization|transferWithAuthorization|permitTransferFrom|permitWitnessTransferFrom)$/.test(x.name)));
+              if (!excluded && pullsIn) add('owner-sweep', u, sweep.tok, { f, note: 'Anyone with this role can call ' + f.name + ' and move any token the contract holds.' });
+            }
+            // Burning from an address the admin chooses, with no approval spent
+            const burnAny = s.calls.find(q => q.name === '_burn' && q.args[0] && s.has(q.args[0][0], q.args[0][1], isParam) && !s.has(q.args[0][0], q.args[0][1], s.isSender));
+            if (burnAny && !/allowance|_spendAllowance|_approve|approved/i.test(bodyText)) {
+              const bridge = /bridge|gateway|crosschain|portal|l2|l1/i.test(f.name + ' ' + f.mods.map(m => m.name).join(' '));
+              add('owner-burn-any', u, burnAny.tok, { f, sev: bridge ? 'low' : undefined, note: bridge ? 'This is how bridged tokens usually leave this network: the bridge burns them here. Check which contract holds the bridge role.' : /slash|penal/i.test(f.name) ? 'This is a penalty (slashing): the role can take tokens from a holder it chooses.' : 'Whoever holds this role can burn tokens from any holder.' });
+            }
             if (s.writes.some(w => /^_?owner$/i.test(w.name)) || s.calls.some(q => /^_(transferOwnership|setOwner)$/.test(q.name))) powers.push({ k: 'ownership', f });
             if (s.ext.some(x => (x.name === 'call' || x.name === 'delegatecall') && s.has(x.recv[0], x.recv[1], isParam) && x.args.some(r => s.has(r[0], r[1], isParam)))) powers.push({ k: 'anything', f });
             const known = new Set(powers.filter(p => p.f === f).map(p => p.k));
             if (!known.size && s.writes.length) powers.push({ k: 'setting', f, what: [...new Set(s.writes.map(w => w.name))].slice(0, 3).join(', ') });
           } else if (f.name === '_authorizeUpgrade' && guarded) powers.push({ k: 'upgrade', f });
+          if (f.name === '_authorizeUpgrade' && (s.role === 'admin' || s.tx) && !/timelock|delay|governance|governor|dao/i.test(bodyText + ' ' + f.mods.map(m => m.name).join(' '))) add('owner-upgrade', u, f.tok, { f });
 
           if (ctor) {
             const m = s.calls.find(q => q.name === '_mint' && q.args[0] && s.has(q.args[0][0], q.args[0][1], s.isSender)) || s.writes.find(w => /^_?(balances?|balanceOf|_?tOwned|_?rOwned)$/i.test(w.name) && w.own);
@@ -668,7 +725,7 @@
         });
 
         /* --- whole-contract checks --- */
-        const silent = mine.filter(f => f.entry && f.s && f.s.role === 'admin' && !f.s.emits && f.s.writes.some(w => !w.keyed) && !f.s.calls.some(q => study(f, prj).find(q.name, 'fns') && study(study(f, prj).find(q.name, 'fns'), prj).emits));
+        const silent = mine.filter(f => f.entry && f.s && f.s.role === 'admin' && !f.s.emits && f.s.writes.some(w => !w.keyed) && !f.mods.some(m => /^(note|logs?|emits?)$/i.test(m.name)) && !(f.mods.some(m => /^(re)?initializer$/.test(m.name)) || /^postUpgradeInit/.test(f.name)) && !f.s.calls.some(q => /^_?(mint|burn|transfer|approve|pause|unpause|grantRole|revokeRole|transferOwnership|setOwner|setRoleAdmin)$/.test(q.name) || (study(f, prj).find(q.name, 'fns') && study(study(f, prj).find(q.name, 'fns'), prj).emits)));
         if (silent.length) add('no-event', u, silent[0].tok, { c, note: 'No event in: ' + silent.slice(0, 6).map(f => f.name).join(', ') + (silent.length > 6 ? ' and ' + (silent.length - 6) + ' more' : '') + '.', lines: silent.map(f => f.line) });
         const pub = c.vars.find(x => x.vis === 'private' && /password|passwd|secret|privateKey|pincode|seed(Phrase)?$/i.test(x.name) && !x.constant);
         if (pub) add('public-secret', u, pub.tok, { c });
@@ -679,6 +736,16 @@
           if (takesMoney && !sends && sure) { const f = mine.find(x => x.mut === 'payable' || x.kind === 'receive') || allFns.find(x => x.mut === 'payable'); if (f.u === u) add('locked-ether', u, f.tok, { f, c }); }
           if (/\bOwnable(Upgradeable)?\b/.test(unknown) && !/Ownable2Step/.test(unknown)) add('owner-single-step', u, c.u === u ? T.findIndex((t, i) => i > 0 && t.v === c.name && /contract/.test(v(i - 1))) : 0, { c });
           else if (c.fns.some(f => f.name === 'transferOwnership' && f.bs >= 0 && f.s && f.s.writes.some(w => /^_?owner$/i.test(w.name)))) { const f = c.fns.find(x => x.name === 'transferOwnership'); add('owner-single-step', u, f.tok, { f, c }); }
+          const auth = allFns.find(f => f.name === '_authorizeUpgrade' && f.bs >= 0);
+          if (auth) {
+            const az = study(auth, prj), ids = new Set(); az.conds.forEach(q => { for (let i = q.r[0]; i <= q.r[1]; i++) if (auth.u.T[i].k === 'id' && /timelock|delay|governance|governor|dao/i.test(auth.u.T[i].v)) ids.add(auth.u.T[i].v); });
+            for (const name of ids) {
+              const setter = allFns.find(g => g.bs >= 0 && g.kind !== 'constructor' && !g.mods.some(m => /initializer/.test(m.name)) && study(g, prj).writes.some(w => w.name === name) && !study(g, prj).conds.some(q => { for (let i = q.r[0]; i <= q.r[1]; i++) if (g.u.T[i].v === name) return true; return false; }) && (study(g, prj).role === 'admin' || g.mods.length));
+              if (setter && setter.u === u) add('timelock-bypass', u, setter.tok, { f: setter, note: '"' + name + '" decides upgrades, and ' + setter.name + ' can change it without waiting.' });
+            }
+          }
+          const dsVar = c.vars.find(x => /^_?DOMAIN_SEPARATOR$/i.test(x.name) && !x.constant);
+          if (dsVar && allFns.some(f => f.kind === 'constructor' && f.bs >= 0 && study(f, prj).writes.some(w => w.name === dsVar.name)) && !allFns.some(f => f.kind !== 'constructor' && f.bs >= 0 && f.u.T.slice(f.bs, f.be).some((t, i, arr) => t.v === 'chainid' || /^_?(get)?[cC]hain[iI]d$/.test(t.v)))) add('sig-chain', u, dsVar.tok, { c });
           const upg = /Initializable|Upgradeable/.test(unknown + ' ' + c.bases.join(' ')) && allFns.some(f => f.mods.some(m => m.name === 'initializer'));
           if (upg && !allFns.some(f => f.kind === 'constructor' && f.bs >= 0 && (study(f, prj).calls.some(q => q.name === '_disableInitializers') || f.mods.some(m => m.name === 'initializer')))) { const f = allFns.find(x => x.mods.some(m => m.name === 'initializer')); if (f.u === u) add('implementation-open', u, f.tok, { f, c }); }
         }
@@ -739,7 +806,7 @@
     const add = (id, u, tok, o) => {
       o = o || {};
       const L = lib[id]; if (!L) return;
-      const line = o.line || (tok !== null && tok >= 0 && u.T[tok] ? u.T[tok].line : 1), key = /^(floating-pragma|old-compiler|todo-left)$/.test(id) ? id : [id, u.file, o.f ? o.f.c.name + '.' + o.f.name + ':' + o.f.line : o.c ? o.c.name : ''].join('|');
+      const line = o.line || (tok !== null && tok >= 0 && u.T[tok] ? u.T[tok].line : 1), key = /^(floating-pragma|old-compiler|todo-left)$/.test(id) ? id : id === 'zero-address' && o.f && o.f.c ? [id, u.file, o.f.c.name].join('|') : [id, u.file, o.f ? o.f.c.name + '.' + o.f.name + ':' + o.f.line : o.c ? o.c.name : ''].join('|');
       const old = found.get(key);
       if (old) { if (old.file !== u.file) { old.more = (old.more || 0) + 1; return; } if (!old.lines.includes(line) && old.lines.length < 30) old.lines.push(line); if (o.sev && RANK[o.sev] < RANK[old.sev]) old.sev = o.sev; return; }
       found.set(key, { id, sev: o.sev || L.sev, title: L.title, file: u.file, line, lines: (o.lines || [line]).slice(0, 30), contract: o.f && o.f.c ? o.f.c.name : o.c ? o.c.name : '', fn: o.f ? o.f.name : '', note: o.note || '', key });
