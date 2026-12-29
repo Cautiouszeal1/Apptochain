@@ -5,7 +5,11 @@ const crypto = require('crypto');
 const CHAINS = {
   56: { name: 'BNB Chain', dex: 'bsc', coin: 'BNB', explorer: 'https://bscscan.com', rpc: ['https://bsc-rpc.publicnode.com', 'https://bsc-dataseed.bnbchain.org'] },
   1: { name: 'Ethereum', dex: 'ethereum', coin: 'ETH', explorer: 'https://etherscan.io', rpc: ['https://ethereum-rpc.publicnode.com', 'https://eth.llamarpc.com'] },
-  8453: { name: 'Base', dex: 'base', coin: 'ETH', explorer: 'https://basescan.org', rpc: ['https://base-rpc.publicnode.com', 'https://mainnet.base.org'] }
+  8453: { name: 'Base', dex: 'base', coin: 'ETH', explorer: 'https://basescan.org', rpc: ['https://base-rpc.publicnode.com', 'https://mainnet.base.org'] },
+  42161: { name: 'Arbitrum One', dex: 'arbitrum', coin: 'ETH', explorer: 'https://arbiscan.io', rpc: ['https://arbitrum-one-rpc.publicnode.com', 'https://arb1.arbitrum.io/rpc'] },
+  10: { name: 'OP Mainnet', dex: 'optimism', coin: 'ETH', explorer: 'https://optimistic.etherscan.io', rpc: ['https://optimism-rpc.publicnode.com', 'https://mainnet.optimism.io'] },
+  137: { name: 'Polygon', dex: 'polygon', coin: 'POL', explorer: 'https://polygonscan.com', rpc: ['https://polygon-bor-rpc.publicnode.com', 'https://polygon-rpc.com'] },
+  43114: { name: 'Avalanche C-Chain', dex: 'avalanche', coin: 'AVAX', explorer: 'https://snowtrace.io', rpc: ['https://avalanche-c-chain-rpc.publicnode.com', 'https://api.avax.network/ext/bc/C/rpc'] }
 };
 
 const isAddress = a => typeof a === 'string' && /^0x[0-9a-fA-F]{40}$/.test(a);

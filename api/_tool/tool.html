@@ -12,7 +12,7 @@
 <body>
 <header class="top"><div class="in">
   <a class="logo" href="#scan"><svg width="30" height="30" viewBox="430 218 1110 1110" aria-hidden="true"><rect x="430" y="218" width="1110" height="1110" rx="270" fill="#f3ba2f"/><path d="M1285 630V478Q1285 467 1272 466C1130 452 1045 433 975 386Q970 382 965 386C895 433 810 452 664 466Q651 467 651 480V690C651 940 800 1070 962 1159Q970 1166 978 1159C1120 1085 1220 980 1262 861" stroke="#14161a" stroke-width="46" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M935 533H1003L1128 850L1298 669L1331 692L1114 929H1101L1049 810H892L847 929H779ZM970 608L912 758H1028Z" fill="#14161a" stroke="#14161a" stroke-width="10" fill-rule="evenodd"/></svg>Apptochain team</a>
-  <nav class="wide" aria-label="Main"><a href="__BASE__">Dashboard</a><a href="__BASE__?view=edit">Report editor</a><a href="#scan">Scanner</a><a href="#token">Token check</a><a href="#saved">Saved</a><a href="#website">Website</a><a href="#library">Library</a></nav>
+  <nav class="wide" aria-label="Main"><a href="__BASE__">Dashboard</a><a href="__BASE__?view=edit">Report editor</a><a href="#scan">Scanner</a><a href="#token">Token check</a><a href="#site">Live site</a><a href="#saved">History</a><a href="#website">Website</a><a href="#library">Library</a></nav>
   <form method="post" action="/team" id="leave" hidden><input type="hidden" name="leave" value="1"><button class="btn line small">Sign out</button></form>
 </div></header>
 
@@ -28,16 +28,29 @@
   <h1>Token check</h1>
   <p class="lead">Enter a token’s contract address to read its live facts, test it safely and make the token audit.</p>
   <form id="token-form" class="ask">
-    <div><label for="token-chain">Network</label><select id="token-chain"><option value="56">BNB Chain</option><option value="1">Ethereum</option><option value="8453">Base</option></select></div>
+    <div><label for="token-chain">Network</label><select id="token-chain"><option value="56">BNB Chain</option><option value="1">Ethereum</option><option value="8453">Base</option><option value="42161">Arbitrum One</option><option value="10">OP Mainnet</option><option value="137">Polygon</option><option value="43114">Avalanche C-Chain</option></select></div>
     <div class="grow"><label for="token-address">Contract address</label><input id="token-address" placeholder="0x…" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
     <button class="btn gold">Check token</button>
   </form>
   <div id="token-result" class="result" aria-live="polite"></div>
 </div></section></div>
 
+<div class="view" id="site" hidden><section class="tight"><div class="in">
+  <h1>Live website check</h1>
+  <p class="lead">Read-only checks of a live site: HTTPS, security headers, cookies, cross-site access, exposed files and scripts from other sites. They run only after the site’s owner proves control, and only send ordinary page requests.</p>
+  <form id="site-form" class="ask"><div class="grow"><label for="site-host">Website address</label><input id="site-host" placeholder="example.com" autocomplete="off" autocapitalize="off" spellcheck="false"></div><div><label for="site-name">Project name</label><input id="site-name" maxlength="80" placeholder="Optional"></div><div><button class="btn gold">Prepare</button></div></form>
+  <p class="note" id="site-say" role="status"></p>
+  <div id="site-proof" hidden></div>
+  <div id="site-result" aria-live="polite"></div>
+</div></section></div>
+
 <div class="view" id="saved" hidden><section class="tight"><div class="in">
-  <h1>Saved scans</h1>
-  <p class="lead">They’re kept in this browser on this device only. Copy a backup to move them.</p>
+  <h1>History</h1>
+  <h2 class="sub">Team history</h2>
+  <p class="lead">Every PDF made here is recorded with a scan ID, what ran, what was found and the PDF fingerprint. The team shares this list.</p>
+  <div id="history"></div>
+  <h2 class="sub">Kept in this browser</h2>
+  <p class="lead">Full scans you saved on this device, with their code. Copy a backup to move them.</p>
   <div id="work"></div>
 </div></section></div>
 
@@ -73,7 +86,7 @@
 <nav class="tabs" aria-label="Sections">
   <a href="#scan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/></svg>Scan</a>
   <a href="#token"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M9 10.5h4.5a1.5 1.5 0 0 1 0 3h-3"/></svg>Token</a>
-  <a href="#saved"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a1 1 0 0 1 1-1h5l2 2h7a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/></svg>Saved</a>
+  <a href="#site"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4a12 12 0 0 1 0 16M12 4a12 12 0 0 0 0 16"/></svg>Live site</a><a href="#saved"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a1 1 0 0 1 1-1h5l2 2h7a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/></svg>History</a>
   <a href="#website"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M8 9l4-4 4 4M5 15v4h14v-4"/></svg>Website</a>
   <a href="#library"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4v16H5zM9 4h4v16H9zM14 5l4-1 3 15-4 1z"/></svg>Library</a>
 </nav>

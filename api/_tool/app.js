@@ -7,7 +7,7 @@
   const ALL = [...L, ...AL], LIB = {}; ALL.forEach(x => { LIB[x.id] = x; });
   const COUNTS = { contract: L.length, app: AL.length };
   const SEV = ['critical', 'high', 'medium', 'low', 'info'], NAME = { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low', info: 'Note' };
-  const CHAINS = { 56: 'BNB Chain', 1: 'Ethereum', 8453: 'Base' };
+  const CHAINS = { 56: 'BNB Chain', 1: 'Ethereum', 8453: 'Base', 42161: 'Arbitrum One', 10: 'OP Mainnet', 137: 'Polygon', 43114: 'Avalanche C-Chain' };
   const INDEPENDENCE = ['Not stated', 'The reviewer has no connection to the project', 'The reviewer is connected to the project', 'Not independent. Apptochain and the project share an owner', 'Not independent. Apptochain is connected to the team that builds the project'];
   const sev = s => `<span class="sev ${s}">${NAME[s]}</span>`;
   const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many || one + 's');
@@ -83,7 +83,7 @@
     <div data-pane="paste"><label class="sr" for="scan-code">Code</label><textarea id="scan-code" class="mono" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Paste Solidity, JavaScript or HTML here"></textarea></div>
     <div data-pane="files" hidden><div class="drop"><p class="files">Choose contract, website or server files, or drop them here</p><label class="btn line file">Choose files<input type="file" id="scan-files" accept="${TYPES}" multiple></label></div></div>
     <div data-pane="repo" hidden><div class="where"><div><label for="scan-repo">GitHub project</label><input id="scan-repo" placeholder="github.com/owner/project, or …/tree/branch" autocapitalize="off" spellcheck="false"></div><p class="hint">Contracts, pages and server code are scanned. Tests and downloaded libraries are left out. Private projects open when a GitHub key with read access is set in Vercel.</p></div></div>
-    <div data-pane="address" hidden><div class="where"><div><label for="scan-chain">Network</label><select id="scan-chain">${[56, 1, 8453].map(k => `<option value="${k}">${CHAINS[k]}</option>`).join('')}</select></div><div><label for="scan-address">Contract address</label><input id="scan-address" placeholder="0x…" autocomplete="off" autocapitalize="off" spellcheck="false"></div></div></div>
+    <div data-pane="address" hidden><div class="where"><div><label for="scan-chain">Network</label><select id="scan-chain">${[56, 1, 8453, 42161, 10, 137, 43114].map(k => `<option value="${k}">${CHAINS[k]}</option>`).join('')}</select></div><div><label for="scan-address">Contract address</label><input id="scan-address" placeholder="0x…" autocomplete="off" autocapitalize="off" spellcheck="false"></div></div></div>
     <div class="go"><button type="button" class="btn gold" data-scan>Scan now</button><span class="try">Or try <button type="button" class="link" data-demo="P-002">a token</button><button type="button" class="link" data-demo="P-003">a clean token</button><button type="button" class="link" data-demo="P-004">a whole project</button></span></div><p class="say" role="status" hidden></p>`;
   const code = $('scan-code'), say = box.querySelector('.say'), go = box.querySelector('[data-scan]'), drop = box.querySelector('.drop'); let mode = 'paste', picked = [];
   const tell = (t, good) => { say.textContent = t || ''; say.hidden = !t; say.classList.toggle('good', !!good); };
@@ -261,7 +261,7 @@
   }
   async function pdf(c, kind, btn, out) {
     const was = btn.textContent; btn.disabled = true; btn.textContent = 'Making the PDF…'; await new Promise(r => setTimeout(r, 30));
-    try { const r = await makePDF(c, kind); await giveFile(r.filename, r.bytes); out(`${r.pages}-page report ready: ${r.filename}`); } catch (e) { console.error(e); out(e.message || 'The PDF couldn’t be made.'); }
+    try { const r = await makePDF(c, kind); await giveFile(r.filename, r.bytes); out(`${r.pages}-page report ready: ${r.filename}`); historyFromScan(c, kind, r).then(id => { if (id) out(`${r.pages}-page report ready: ${r.filename}. Saved in the team history as ${id}.`); }).catch(() => {}); } catch (e) { console.error(e); out(e.message || 'The PDF couldn’t be made.'); }
     btn.disabled = false; btn.textContent = was;
   }
 
@@ -472,11 +472,112 @@
   function move(ev) {
     const id = location.hash.slice(1); let el = null, view;
     if (/^check-/.test(id) && LIB[id.slice(6)]) { $('lib-search').value = ''; $('lib-cat').value = ''; libSev = ''; drawLibrary(id.slice(6)); view = $('library'); el = $(id); } else { view = (id && document.querySelector('.view#' + CSS.escape(id))) || $('scan'); }
-    if (view.id === 'saved') drawWork(); if (view.id === 'website') drawSite(); if (view.id === 'library' && !el) drawLibrary();
+    if (view.id === 'saved') { drawWork(); drawHistory(); } if (view.id === 'website') drawSite(); if (view.id === 'library' && !el) drawLibrary();
     document.querySelectorAll('.view').forEach(v => { v.hidden = v !== view; });
     document.querySelectorAll('.top nav a,.tabs a').forEach(a => { if (a.hash === '#' + view.id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     if (el) el.scrollIntoView(); else if (ev) { scrollTo(0, 0); const h = view.querySelector('h1'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
   }
+
+  /* ---------- Scan history, kept on the server for the team ---------- */
+  let historyOff = false;
+  const hexOf = async bytes => [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(x => x.toString(16).padStart(2, '0')).join('');
+  async function saveHistory(rec) {
+    if (inClaude || historyOff) return null;
+    try {
+      const r = await fetch('/api/scans', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ scan: rec }) }), j = await r.json().catch(() => null);
+      if (r.ok && j && j.id) return j.id; if (j && j.error === 'not_configured') historyOff = true;
+    } catch (e) { /* offline: the PDF is still given */ }
+    return null;
+  }
+  // What ran for a code scan, in order, with the reason when a step did not run.
+  function stagesOf(c) {
+    const s = c.source, n = c.files.length, st = (name, state, detail) => ({ name, state, detail });
+    return [st('Read the code structure', 'passed', n + ' files, ' + (c.result.lines + c.result.app.lines) + ' lines of code'), st('Known problems', 'passed', COUNTS.contract + ' contract checks and ' + COUNTS.app + ' website and server checks'),
+      c.place ? (s && s.proof && s.proof.runtime ? st('Source matches deployed code', s.proof.runtime === 'exact_match' || s.proof.runtime === 'match' ? 'passed' : 'failed', s.proof.by + ': ' + s.proof.runtime) : st('Source matches deployed code', 'skipped', 'No source check result')) : st('Source matches deployed code', 'skipped', 'No contract address was given'),
+      c.place ? (c.live && c.live.tests ? st('Read-only tests on the live token', 'passed', c.live.tests.length + ' calls at one block') : st('Read-only tests on the live token', c.live === null ? 'error' : 'skipped', 'The node did not answer, or the address is not a token')) : st('Read-only tests on the live token', 'skipped', 'No contract address was given'),
+      c.place ? (c.holders ? st('Holder list', 'passed', 'From ' + (c.holders.by || 'GoPlus')) : st('Holder list', 'skipped', 'No holder data was returned')) : st('Holder list', 'skipped', 'No contract address was given'),
+      c.result.app.facts.packages.length ? (c.deps ? st('Package versions against OSV.dev', 'passed', c.deps.checked + ' versions checked') : st('Package versions against OSV.dev', 'skipped', 'No exact versions, or the lookup failed')) : st('Package versions against OSV.dev', 'skipped', 'No package list was supplied'),
+      c.ai ? st('Reading by the team', 'passed', 'Findings checked against the code') : st('Reading by the team', 'skipped', 'Not run for this scan')];
+  }
+  async function historyFromScan(c, kind, r) {
+    const list = mark(c), counts = { critical: 0, high: 0, medium: 0, low: 0, info: 0 }; list.filter(f => !f.state).forEach(f => { counts[f.sev] = (counts[f.sev] || 0) + 1; });
+    return saveHistory({ kind: kind === 'token' ? 'token' : c.result.app.files && c.result.app.files.length ? 'full' : 'contract', name: c.details.project || c.name, target: c.place ? c.place.address : c.where || c.name, network: c.place ? CHAINS[c.place.chain] : '', createdAt: Date.now(), score: r.score, counts,
+      config: { scanner: 'apptochain-engine', checks: COUNTS.contract + COUNTS.app, compiler: c.source ? c.source.compiler || '' : '', source: c.source ? c.source.from || '' : c.repo ? 'GitHub' : 'Uploaded or pasted' }, fingerprint: c.fp || '',
+      findings: list.map(f => ({ id: f.id, title: (LIB[f.id] || {}).title || f.id, sev: f.sev, state: f.state ? (f.state === 'dismissed' ? 'Not a problem' : 'Fixed') : 'Open', where: [f.contract, f.fn].filter(Boolean).join(', ') || f.file, lines: f.lines, by: 'Scanner', evidence: f.note || '', reason: f.reason || '' })),
+      stages: stagesOf(c), report: { file: r.filename, pages: r.pages, sha: await hexOf(r.bytes) } });
+  }
+  async function drawHistory() {
+    const box = $('history'); if (!box) return;
+    if (inClaude) { box.innerHTML = ''; return; }
+    box.innerHTML = '<p class="note">Loading the team history…</p>';
+    let r, j; try { r = await fetch('/api/scans', { cache: 'no-store' }); j = await r.json().catch(() => null); } catch (e) { box.innerHTML = '<p class="error">The history couldn’t be loaded. Check your connection.</p>'; return; }
+    if (j && j.error === 'not_configured') { historyOff = true; box.innerHTML = '<p class="note">The team history isn’t switched on yet. Add an Upstash Redis database in Vercel (Storage → Upstash → Connect). It sets KV_REST_API_URL and KV_REST_API_TOKEN. Until then, scans are kept only in this browser, below.</p>'; return; }
+    if (!r.ok || !j) { box.innerHTML = '<p class="error">The history couldn’t be loaded (' + esc((j && j.error) || r.status) + ').</p>'; return; }
+    const s = j.scans || [];
+    box.innerHTML = s.length ? s.map(x => `<div class="card ${x.score === null ? '' : tone(x.score)}" data-sid="${esc(x.id)}"><b>${x.score === null ? '–' : x.score}</b><div><a class="name" href="#saved" data-show>${esc(x.name)}</a><p>${esc(x.id)} · ${esc(x.kind)} · ${day(x.createdAt)}${x.network ? ' · ' + esc(x.network) : ''}</p><p>${SEV.slice(0, 4).map(k => (x.counts[k] || 0) + ' ' + NAME[k].toLowerCase()).join(', ')} · steps: ${['passed', 'failed', 'skipped', 'error'].filter(k => x.stages[k]).map(k => x.stages[k] + ' ' + (k === 'error' ? 'could not run' : k)).join(', ') || 'none'}</p></div><div class="acts"><button class="btn line small" type="button" data-hdel>Delete</button></div></div><div class="hist-detail" data-for="${esc(x.id)}" hidden></div>`).join('') : '<p class="note">No scans in the team history yet. Each PDF you make is added here.</p>';
+  }
+  $('history') && $('history').addEventListener('click', async e => {
+    const b = e.target.closest('button,a'); if (!b) return; const row = b.closest('.card'), id = row && row.dataset.sid; if (!id) return;
+    if (b.dataset.show !== undefined) {
+      e.preventDefault(); const box = $('history').querySelector(`.hist-detail[data-for="${CSS.escape(id)}"]`); if (!box.hidden) { box.hidden = true; return; }
+      box.hidden = false; box.innerHTML = '<p class="note">Opening…</p>';
+      const j = await fetch('/api/scans?id=' + encodeURIComponent(id), { cache: 'no-store' }).then(r => r.json()).catch(() => null); const x = j && j.scan; if (!x) { box.innerHTML = '<p class="error">That scan couldn’t be opened.</p>'; return; }
+      box.innerHTML = `<table class="mini"><tr><th>Step</th><th>Result</th><th>Detail</th></tr>${x.stages.map(s => `<tr><td>${esc(s.name)}</td><td class="st-${esc(s.state)}">${esc(s.state === 'error' ? 'could not run' : s.state)}</td><td>${esc(s.detail)}</td></tr>`).join('')}</table>`
+        + `<table class="mini"><tr><th>Finding</th><th>Harm</th><th>Status</th><th>Where</th></tr>${x.findings.map(f => `<tr><td>${esc(f.title)}</td><td>${esc(NAME[f.sev] || f.sev)}</td><td>${esc(f.state)}</td><td>${esc(f.where)}${f.lines.length ? ', line ' + f.lines.slice(0, 5).join(', ') : ''}</td></tr>`).join('') || '<tr><td colspan="4">No findings</td></tr>'}</table>`
+        + `<p class="note">Target: ${esc(x.target)}. Scanner: ${esc(x.config.scanner)}${x.config.checks ? ', ' + x.config.checks + ' checks' : ''}. ${x.fingerprint ? 'Code fingerprint ' + esc(x.fingerprint.slice(0, 16)) + '…' : ''}${x.report && x.report.sha ? ' PDF ' + esc(x.report.file) + ', SHA-256 ' + esc(x.report.sha.slice(0, 16)) + '…' : ''}</p>`;
+    } else if (b.dataset.hdel !== undefined) {
+      if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Delete for good?'; return; }
+      const r = await fetch('/api/scans', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ remove: id }) }).catch(() => null); if (r && r.ok) drawHistory(); else b.textContent = 'Couldn’t delete';
+    }
+  });
+
+  /* ---------- Live website check ---------- */
+  let siteRun = null;
+  const siteSay = (t, bad) => { const x = $('site-say'); x.textContent = t || ''; x.classList.toggle('error', !!bad); };
+  $('site-form') && ($('site-form').onsubmit = async e => {
+    e.preventDefault(); siteSay(''); $('site-result').innerHTML = '';
+    const host = $('site-host').value.trim(); if (!host) return siteSay('Type the website address, for example example.com.', true);
+    const r = await fetch('/api/site?host=' + encodeURIComponent(host), { cache: 'no-store' }).catch(() => null), j = r && await r.json().catch(() => null);
+    if (!r || !r.ok || !j) return siteSay(j && j.error === 'bad_host' ? 'That isn’t a public website address. Use a name like example.com, not an IP address or a local name.' : 'That address couldn’t be prepared. Try again.', true);
+    siteRun = { host: j.host };
+    $('site-proof').hidden = false;
+    $('site-proof').innerHTML = `<h2 class="sub">1. Ask the owner of ${esc(j.host)} to publish this</h2><p class="lead">Live checks only run on a site whose owner has agreed. Either way below works.</p>
+      <div class="code mono" id="site-value" tabindex="0">${esc(j.value)}</div><div class="acts"><button class="btn line small" type="button" data-copy="${esc(j.value)}">Copy the value</button></div>
+      <p><b>As a file:</b> put the value on its own line at <span class="mono">${esc(j.file)}</span></p><p><b>Or as DNS:</b> add a TXT record named <span class="mono">${esc(j.dns)}</span> with the value.</p>
+      <h2 class="sub">2. Run the checks</h2><div class="acts"><button class="btn gold" type="button" id="site-go">Check the proof and run</button></div>`;
+  });
+  $('site-proof') && $('site-proof').addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.copy) return copyText(b.dataset.copy, b);
+    if (b.id !== 'site-go' || !siteRun) return;
+    const t0 = Date.now(); b.disabled = true; const tick = setInterval(() => siteSay('Checking the proof, then running read-only checks… ' + Math.round((Date.now() - t0) / 1000) + ' s'), 500);
+    let r, j; try { r = await fetch('/api/site', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ host: siteRun.host }) }); j = await r.json().catch(() => null); } catch (x) { j = null; }
+    clearInterval(tick); b.disabled = false;
+    if (!r || !j) return siteSay('No answer from the server. Check your connection and try again.', true);
+    if (j.error === 'no_proof') return siteSay('The proof wasn’t found yet. Check the file address or DNS record exactly, then try again. DNS can take a few minutes.', true);
+    if (j.error) return siteSay(j.error === 'private_address' ? 'That name points to a private network address, so it can’t be checked.' : j.error === 'no_address' ? 'That name has no address on the internet.' : j.error === 'rate_limited' ? 'Too many checks in the last few minutes. Wait a little.' : 'The checks couldn’t run (' + j.error + ').', true);
+    siteRun.result = j; siteSay('Finished in ' + Math.round((Date.now() - t0) / 1000) + ' s. Proof found by ' + (j.proof === 'dns' ? 'DNS record' : 'file') + '.');
+    drawSite2();
+  });
+  function drawSite2() {
+    const j = siteRun.result, n = { passed: 0, failed: 0, skipped: 0, error: 0 }; j.checks.forEach(c => { n[c.state]++; });
+    $('site-result').innerHTML = `<h2 class="sub">Results for ${esc(j.host)}</h2><p class="lead">${n.passed} passed, ${n.failed} failed, ${n.skipped} skipped, ${n.error} could not run. Skipped and could-not-run checks are not passes.</p>
+      <table class="mini"><tr><th>Check</th><th>Result</th><th>Harm</th><th>Evidence</th></tr>${j.checks.map(c => `<tr><td>${esc(c.name)}</td><td class="st-${esc(c.state)}">${esc(c.state === 'error' ? 'could not run' : c.state)}</td><td>${c.state === 'failed' ? esc(NAME[c.sev] || c.sev) : '–'}</td><td>${esc(c.evidence)}</td></tr>`).join('')}</table>
+      <div class="acts"><button class="btn gold" type="button" id="site-pdf">Make the PDF</button></div><p class="note" id="site-pdf-say" role="status"></p>`;
+  }
+  $('site-result') && $('site-result').addEventListener('click', async e => {
+    const b = e.target.closest('#site-pdf'); if (!b || !siteRun || !siteRun.result) return; const say = t => { $('site-pdf-say').textContent = t; };
+    b.disabled = true; try {
+      const j = siteRun.result, r = await R.buildWebsite({ site: j, score: E.score, details: { project: $('site-name').value.trim() || j.host } });
+      await giveFile(r.filename, r.bytes); lastReport = { name: $('site-name').value.trim() || j.host, kind: 'Security audit', bytes: r.bytes, filename: r.filename, network: '', address: '' };
+      const failed = j.checks.filter(c => c.state === 'failed'), counts = { critical: 0, high: 0, medium: 0, low: 0, info: 0 }; failed.forEach(c => { counts[c.sev]++; });
+      const id = await saveHistory({ kind: 'website', name: $('site-name').value.trim() || j.host, target: j.host, createdAt: j.startedAt, finishedAt: j.finishedAt, ms: j.finishedAt - j.startedAt, score: r.score, counts, config: { scanner: j.version, checks: j.checks.length, source: 'Live site, proof by ' + j.proof }, fingerprint: r.fingerprint,
+        findings: failed.map(c => ({ id: c.id, title: c.name, sev: c.sev, state: 'Open', where: 'https://' + j.host, by: 'Scanner', evidence: c.evidence })), stages: j.checks.map(c => ({ name: c.name, state: c.state === 'error' ? 'error' : c.state, detail: c.evidence })), report: { file: r.filename, pages: r.pages, sha: await hexOf(r.bytes) } });
+      say(`${r.pages}-page report ready: ${r.filename}.` + (id ? ' Saved in the team history as ' + id + '.' : historyOff ? ' The team history isn’t switched on, so it wasn’t saved there.' : ''));
+    } catch (x) { console.error(x); say(x.message || 'The PDF couldn’t be made.'); }
+    b.disabled = false;
+  });
+
   addEventListener('hashchange', move); move();
   if (!inClaude && /^https?:$/.test(location.protocol)) fetch('/api/gate?file=status').then(r => (r.ok ? r.json() : null)).then(j => { if (j && j.live) { features = { live: true, ai: !!j.ai, publish: !!j.publish, model: j.model || '' }; $('leave').hidden = false; if (cur) draw(); if (location.hash === '#website') drawSite(); } }).catch(() => {});
 })();

@@ -12,6 +12,12 @@
     },
     "api/gate.js": {
       "includeFiles": "{api/_tool/**,404.html}"
+    },
+    "api/site.js": {
+      "maxDuration": 60
+    },
+    "api/scans.js": {
+      "maxDuration": 20
     }
   },
   "rewrites": [

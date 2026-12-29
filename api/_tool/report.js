@@ -43,6 +43,7 @@
   ];
 
   const fnCount = c => { const b = c.functions.filter(f => f.body), inside = b.filter(f => f.who === 'Inside only'), ctor = b.some(f => f.name === 'constructor'); return { total: b.length, ctor, inside: inside.length, insideNames: inside.map(f => f.name), out: b.filter(f => f.who !== 'Inside only' && f.name !== 'constructor').length }; };
+  function drawLogo(d) { d.rect(48, 52, 34, 34, P.INK); const at = r => r.map(p => [48 + p[0] * .034, 52 + p[1] * .034]); d.path(at([[770,371],[770,234],[769,229],[765,225],[759,223],[722,219],[688,215],[656,210],[627,205],[600,199],[576,191],[552,183],[531,174],[510,163],[491,151],[488,150],[485,150],[482,151],[463,163],[442,174],[420,183],[397,191],[372,199],[345,205],[315,210],[283,215],[249,219],[211,223],[204,225],[200,229],[199,236],[199,425],[203,490],[214,548],[232,601],[256,648],[284,691],[318,729],[354,764],[394,795],[436,823],[479,848],[484,851],[489,851],[494,848],[531,827],[566,805],[598,781],[628,755],[655,729],[680,701],[702,672],[721,642],[737,611],[750,579]]), '#ffffff', 1.5); d.shape([[[455,284],[516,284],[629,569],[782,406],[812,427],[616,641],[605,641],[558,533],[416,533],[376,641],[314,641]], [[486,351],[434,486],[539,486]]].map(at), P.GOLD); }
   async function build(data) {
     const full = data.kind === 'full', now = data.now || Date.now(), det = data.details || {}, res = data.result, files = data.files, live = data.live || null, chain = data.token || null, proof = data.proof || null, app = full ? data.app || null : null, deps = full ? data.deps || null : null;
     const sol = files.filter(f => /\.sol$/i.test(f.name) || !/\.\w+$/.test(f.name)), main = (det.mainContract && res.contracts.find(c => c.name === det.mainContract)) || mainOf(res.contracts), tr = main ? main.traits : null, isToken = !det.openReview && (!!(tr && tr.token) || !!(chain && chain.supply));
@@ -81,7 +82,7 @@
     /* ---------- Cover ---------- */
     d.page(true);
     d.rect(0, 0, P.PW, P.PH, P.INK); d.rect(0, 0, P.PW, 452, P.GOLD);
-    d.rect(48, 52, 34, 34, P.INK); const at = r => r.map(p => [48 + p[0] * .034, 52 + p[1] * .034]); d.path(at([[770,371],[770,234],[769,229],[765,225],[759,223],[722,219],[688,215],[656,210],[627,205],[600,199],[576,191],[552,183],[531,174],[510,163],[491,151],[488,150],[485,150],[482,151],[463,163],[442,174],[420,183],[397,191],[372,199],[345,205],[315,210],[283,215],[249,219],[211,223],[204,225],[200,229],[199,236],[199,425],[203,490],[214,548],[232,601],[256,648],[284,691],[318,729],[354,764],[394,795],[436,823],[479,848],[484,851],[489,851],[494,848],[531,827],[566,805],[598,781],[628,755],[655,729],[680,701],[702,672],[721,642],[737,611],[750,579]]), '#ffffff', 1.5); d.shape([[[455,284],[516,284],[629,569],[782,406],[812,427],[616,641],[605,641],[558,533],[416,533],[376,641],[314,641]], [[486,351],[434,486],[539,486]]].map(at), P.GOLD);
+    drawLogo(d);
     d.text('Apptochain', 92, 76, { size: 20, bold: true });
     d.text('Smart contract security', P.PW - 48, 76, { size: 11, right: true });
     let y = 214; const big = name.length > 34 ? 30 : 42;
@@ -194,6 +195,22 @@
       const parts = SEV.filter(s => left[s] && PTS[s]).map(s => many(left[s], 'open ' + NAME[s].toLowerCase() + ' problem') + ' = ' + +pts[s].toFixed(2) + ' points'), exact = 100 * Math.exp(-sum / 60);
       d.para([b('This report: '), sum ? parts.join('; ') + '. ' + (parts.length > 1 ? 'Total ' + +sum.toFixed(2) + ' points. ' : '') + '100 × e^(−' + +sum.toFixed(2) + ' ÷ 60) = ' + exact.toFixed(1) + ', which gives ' + score + '.' + (score < Math.round(exact) ? ' The cap described above applies.' : '') : 'No open problem adds points, so the score is 100.' + (left.info ? ' Open notes add none.' : '')]);
       d.para('A high score means few open problems were found within the scope described here. It is not proof that the code is safe.');
+    }
+
+    if (files.length || address) {
+      const step = (n2, st, why) => [n2, [{ t: st, b: true, c: st === 'Passed' ? '#12704a' : st === 'Failed' ? COLOR.critical : '#525964' }], why];
+      const steps = [files.length && step('Reading the code’s structure', 'Passed', many(files.length, 'file') + ', ' + group(res.lines + (app ? app.lines : 0)) + ' lines of code'),
+        files.length && step('Known problems (scanner)', 'Passed', [sol.length && data.counts.contract + ' contract checks', full && app && data.counts.app + ' website and server checks'].filter(Boolean).join(' and ')),
+        (sol.length || address) && step('Source compared with deployed code', proof && proof.runtime ? (/match/.test(proof.runtime) ? 'Passed' : 'Failed') : 'Skipped', proof && proof.runtime ? proof.by + ': ' + proof.runtime.replace(/_/g, ' ') : address ? 'No comparison result was available' : 'No contract address was given'),
+        !full && step('Read-only tests on the live contract', live && live.tests ? 'Passed' : 'Skipped', live && live.tests ? many(live.tests.length, 'call') + ' at one block' : 'Not run for this report'),
+        isToken && step('Holder list', holders ? 'Passed' : 'Skipped', holders ? 'From ' + holders.by + ', ' + day(holders.at) : 'No holder data was used'),
+        full && step('Package versions against known problems', deps ? 'Passed' : 'Skipped', deps ? many(deps.checked, 'version') + ' checked on OSV.dev' : 'Not run for this report'),
+        step('Reading and testing by the team', ai || reviewed ? 'Passed' : 'Skipped', ai || reviewed ? (typed.length ? many(typed.length, 'finding') + ' recorded' : 'No finding recorded') + ((det.tests || []).length ? '; ' + many(det.tests.length, 'test') + ' on a private copy' : '') : 'Only the scanner ran')].filter(Boolean);
+      d.h2('Steps that ran', { keep: 160 });
+      d.para('“Skipped” means a step did not run. A skipped step is never counted as a pass.');
+      d.table([{ t: 'Step', w: 36 }, { t: 'Result', w: 14 }, { t: 'Detail', w: 50 }], steps, { size: 8.6 });
+      d.h2('Tools and data sources', { keep: 140 });
+      d.table([{ t: 'Tool or source', w: 36 }, { t: 'Used for', w: 64 }], [['Apptochain scanner', [sol.length && data.counts.contract + ' contract checks', full && app && data.counts.app + ' website and server checks'].filter(Boolean).join(', ') || 'Not used'], (sol.length || address) && ['Solidity compiler', data.compiler || res.compiler || 'Not stated'], proof && proof.runtime && [proof.by, 'Comparing the source with the deployed code'], holders && [holders.by, 'Holder list and market facts'], chain && chain.isContract && ['Public ' + chain.chain + ' nodes', 'Reading live facts'], live && live.tests && ['Public blockchain nodes', 'Read-only test calls'], deps && ['OSV.dev', 'Known problems in package versions'], ...[...new Set((data.liveExtra || []).map(r => r[1]))].map(src => [src, (data.liveExtra || []).filter(r => r[1] === src).map(r => r[0]).join('; ')]), ['Apptochain PDF builder', 'This document']].filter(Boolean), { size: 8.6 });
     }
 
     /* ---------- 6 Structure ---------- */
@@ -362,5 +379,85 @@
     const bytes = await d.build(), safe = (full ? name : name.replace(/\s*token$/i, '') || name).normalize('NFD').replace(/[^\w .-]+/g, '').trim() || 'Project';
     return { bytes, ref, pages: d.pages.length, score: files.length ? score : null, open: left, filename: `${safe.replace(/ +/g, '-')}-${full ? 'Security' : 'Token'}-Audit-${new Date(now).toISOString().slice(0, 10)}.pdf` };
   }
-  return { build, mainOf, fingerprint };
+  /* ---------- Website check report ----------
+     buildWebsite(data): data.site is the answer from /api/site (host, version, times, proof method, checks).
+     Every line comes from a check that ran. Skipped and failed-to-run checks are listed as such and never counted as passes. */
+  const WEBTXT = {
+    https: ['Visitors and data travel without encryption, or the site is down.', 'Serve the site over HTTPS with a valid certificate.'],
+    redirect: ['A visitor who types the address without https can be sent a fake page on an untrusted network.', 'Redirect every plain HTTP request to HTTPS with a 301 or 308.'],
+    hsts: ['Without HSTS a browser may still try plain HTTP first, which can be intercepted.', 'Send Strict-Transport-Security: max-age=31536000; includeSubDomains.'],
+    csp: ['Without a strict content security policy, injected script runs with the page’s full power.', 'Add a Content-Security-Policy without unsafe-inline or unsafe-eval in script-src.'],
+    nosniff: ['Browsers may treat an uploaded file as script.', 'Send X-Content-Type-Options: nosniff.'],
+    frames: ['Another site can show this page in a hidden frame and trick visitors into clicking (clickjacking).', "Send X-Frame-Options: DENY or CSP frame-ancestors 'none'."],
+    referrer: ['Full page addresses, which may contain tokens, can leak to other sites.', 'Send Referrer-Policy: strict-origin-when-cross-origin.'],
+    permissions: ['Unused features such as the camera stay available to any script on the page.', 'Send a Permissions-Policy that turns off unused features.'],
+    banner: ['Version numbers tell attackers which known bugs to try.', 'Hide version numbers in the Server and X-Powered-By headers.'],
+    cookies: ['A cookie without these flags can be stolen by script, sent over plain HTTP or used by other sites.', 'Set Secure, HttpOnly and SameSite on session cookies.'],
+    cors: ['Another website could read answers meant for a signed-in visitor.', 'Allow only your own origins; never echo Origin when credentials are allowed.'],
+    scripts: ['If the other site is hacked, its script runs on this page with full power.', 'Pin fixed third-party scripts with integrity, or host them yourself.'],
+    files: ['Secret or internal files can be downloaded by anyone.', 'Remove them from the public site and change any secret they held.'],
+    securitytxt: ['People who find a weakness have no clear way to report it.', 'Publish /.well-known/security.txt with a Contact line.']
+  };
+  const WEBTITLE = { https: 'The site does not answer properly over HTTPS', redirect: 'Plain HTTP does not move visitors to HTTPS', hsts: 'HSTS is missing or too short', csp: 'No strict content security policy for scripts', nosniff: 'Browsers may guess file types', frames: 'Other sites can frame the page', referrer: 'No referrer policy', permissions: 'Unused browser features are not turned off', banner: 'The server shows its software version', cookies: 'Cookies are missing protective flags', cors: 'Other sites may read answers meant for visitors', scripts: 'Scripts from other sites are not pinned', files: 'Secret or internal files are public', securitytxt: 'No security contact is published' };
+  async function buildWebsite(data) {
+    const s = data.site, det = data.details || {}, now = data.now || s.finishedAt || Date.now(), host = s.host, name = det.project || host, version = det.version || '1.0', title = 'Website Security Check';
+    const checks = s.checks || [], failed = checks.filter(c => c.state === 'failed'), states = { passed: 0, failed: 0, skipped: 0, error: 0 }; checks.forEach(c => { states[c.state] = (states[c.state] || 0) + 1; });
+    let k = 0; const reg = failed.slice().sort((a, b2) => SEV.indexOf(a.sev) - SEV.indexOf(b2.sev)).map(c => ({ ...c, num: 'WEB-' + String(++k).padStart(2, '0') }));
+    const left = {}; SEV.forEach(x => { left[x] = reg.filter(f => f.sev === x).length; });
+    const score = data.score(reg.map(f => ({ id: f.id, sev: f.sev, state: '' }))), fp = await sha(JSON.stringify(checks));
+    const ref = det.ref || 'APT-WEB-' + host.replace(/^www\./, '').split('.')[0].toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10) + '-' + new Date(now).toISOString().slice(0, 10).replace(/-/g, '') + '-' + fp.slice(0, 4).toUpperCase();
+    const d = new P.Doc({ title: name + ': ' + title, author: 'Apptochain', subject: 'Website check ' + ref, head: 'Apptochain  |  ' + name.slice(0, 44) + '  |  ' + title, foot: ref + '  |  Version ' + version, date: now });
+    d.page(true); d.rect(0, 0, P.PW, P.PH, P.INK); d.rect(0, 0, P.PW, 452, P.GOLD); drawLogo(d);
+    d.text('Apptochain', 92, 76, { size: 20, bold: true }); d.text('Website security', P.PW - 48, 76, { size: 11, right: true });
+    let y = 214; P.wrap([b(name)], 500, 38).slice(0, 2).forEach(l => { d.drawLine(l, 48, y); y += 42; }); d.text(title, 48, y + 4, { size: 22 }); d.text(host, 48, 424, { size: 10.5, mono: true });
+    const W = '#ffffff', G = '#b9c0ca';
+    d.text('Prepared by Apptochain', 48, 496, { size: 14, bold: true, color: P.GOLD }); d.text('Security Auditing Team', 48, 513, { size: 14, bold: true, color: P.GOLD }); d.text('Automated checks by the Apptochain scanner.', 48, 531, { size: 10, color: G });
+    [['Date', day(now)], ['Reference', ref], ['Version', version], ['Contact', 't.me/apptochain']].forEach((r, i) => { d.text(r[0], 48, 560 + i * 24, { size: 9.5, color: G }); d.text(r[1].slice(0, 34), 126, 560 + i * 24, { size: 10.5, color: W }); });
+    d.text(String(score), 346, 560, { size: 66, bold: true, color: W }); d.text('out of 100, Apptochain internal score', 346, 582, { size: 10.5, color: G });
+    SEV.forEach((x, i) => { const Y = 612 + i * 20, top = Math.max(1, ...SEV.map(q => left[q])); d.text(NAME[x], 346, Y, { size: 10, color: W }); d.rect(402, Y - 8, 118, 8, '#2b3037'); if (left[x]) d.rect(402, Y - 8, 118 * left[x] / top, 8, { critical: '#ff7185', high: '#ff9c66', medium: '#f2c552', low: '#7fbcf5', info: '#a9b0bb' }[x]); d.text(String(left[x]), 547, Y, { size: 10, bold: true, color: W, right: true }); });
+    d.text('Failed checks by harm', 346, 720, { size: 9, color: G });
+
+    d.page(); d.h1('Document details');
+    d.facts([['Project', name], ['Website', [m('https://' + host)]], ['Prepared by', TEAM_NAME], ['Report reference', ref], ['Version and date', version + ', ' + day(now)], ['Status', det.status || (det.approvedBy ? 'Approved' : 'Automated check. Not reviewed by a named auditor.')], ['Checked by', 'The Apptochain scanner, ' + s.version], ['Proof of control', s.proof === 'dns' ? 'DNS TXT record at _apptochain.' + host : s.proof === 'file' ? 'File at https://' + host + '/.well-known/apptochain-verify.txt' : 'Not recorded'], ['Checks ran', when(s.startedAt) + ' to ' + when(s.finishedAt)], ['Results fingerprint (SHA-256)', [m(fp)]]]);
+    d.para('This report records automated, read-only checks of the live website. They found what the checks below can see from outside. No person has reviewed the site for this report.');
+    let n = 0; const H = t => d.h1(++n + '. ' + t);
+    d.page(); H('Summary');
+    const worst = SEV.find(x => left[x] && x !== 'info');
+    d.para([b('Outcome: '), worst ? `${cap(words(reg.filter(f => f.sev !== 'info').length))} ${reg.filter(f => f.sev !== 'info').length === 1 ? 'check' : 'checks'} failed with a real weakness, the worst rated ${NAME[worst].toLowerCase()}.` : reg.length ? 'Only small points were found.' : 'Every check that ran passed.']);
+    d.para([b('Score: ' + score + ' out of 100. '), 'This is Apptochain’s internal score, worked out as shown in section 3. It counts only failed checks. It is not a probability that the site is safe, not a certification, and not a guarantee that the site has no vulnerabilities. Skipped checks and checks that could not run are not counted as passes.']);
+    d.table([{ t: 'Result', w: 40 }, { t: 'Checks', w: 20 }, { t: 'What it means', w: 40 }], [['Passed', String(states.passed), 'The site did what the check expects'], ['Failed', String(states.failed), 'Listed as a finding below'], ['Skipped', String(states.skipped), 'Not applicable, or not visible to this check'], ['Could not run', String(states.error), 'An error stopped the check; see the reason']]);
+    d.table([{ t: 'Harm', w: 40 }, { t: 'Failed checks', w: 60 }], SEV.map(x => [{ chip: NAME[x], c: COLOR[x] }, String(left[x])]));
+    H('What was checked');
+    d.para(`The checks looked at the public home page of ${host}, the plain HTTP address, and a short list of files that should never be public. ${s.requests ? 'They made ' + s.requests + ' GET requests in total.' : ''} The site’s owner proved control before the checks ran.`);
+    d.para([b('Not part of this work: '), 'pages behind a login, forms and their handling, server code, the database, hosting accounts, other pages and subdomains, certificate and TLS details, load or stress testing, and anything that would change data on the site.']);
+    H('How it was checked');
+    d.list([[b('Proof of control. '), 'The owner published a value tied to this host, by file or DNS record, and the scanner confirmed it before running.'], [b('Safe requests only. '), 'Only GET requests, each with a 7-second limit and a size limit, at most 30 in total. Addresses that point to private networks are refused, and redirects to other sites are not followed.'], [b('Evidence. '), 'Each result quotes what the site actually sent: a header, a status code or the start of a file. A file is only reported as exposed if its content looks real, so catch-all pages are not flagged.']]);
+    d.h2('How the score is worked out');
+    d.para('Each failed check adds points for its harm: critical 60, high 25, medium 8, low 2, note 0. The score is 100 × e^(−points ÷ 60), rounded. A failed critical check caps it at 39, and a failed high one at 69.');
+    const PTS = { critical: 60, high: 25, medium: 8, low: 2, info: 0 }, sum = reg.reduce((a, f) => a + PTS[f.sev], 0);
+    d.para([b('This report: '), sum ? SEV.filter(x => left[x] && PTS[x]).map(x => many(left[x], NAME[x].toLowerCase() + ' failure') + ' = ' + left[x] * PTS[x] + ' points').join('; ') + '. 100 × e^(−' + sum + ' ÷ 60) = ' + (100 * Math.exp(-sum / 60)).toFixed(1) + ', which gives ' + score + '.' : 'No failed check adds points, so the score is 100. That means only that these checks passed.']);
+    H('All results');
+    d.table([{ t: 'Check', w: 34 }, { t: 'Result', w: 13 }, { t: 'Harm', w: 11 }, { t: 'Evidence', w: 42 }], checks.map(c => [c.name, [{ t: c.state === 'error' ? 'Could not run' : cap(c.state), b: true, c: c.state === 'passed' ? '#12704a' : c.state === 'failed' ? COLOR.critical : '#525964' }], c.state === 'failed' ? NAME[c.sev] : '-', c.evidence || '']), { size: 8.2 });
+    H('Findings in detail');
+    if (!reg.length) d.para('No check failed, so there is nothing to list.');
+    reg.forEach(f => {
+      d.h2([b(f.num + '  '), b(WEBTITLE[f.id] || f.name)], { keep: 160 });
+      d.facts([['Harm', NAME[f.sev]], ['Status', 'Open'], ['Found by', 'Apptochain scanner, automated'], ['Check', f.id]]);
+      d.para([b('What we saw: '), f.evidence]);
+      if (WEBTXT[f.id]) d.para([b('What can go wrong: '), WEBTXT[f.id][0]]);
+      d.para([b('How to fix it: '), f.fix || (WEBTXT[f.id] || [])[1] || '']);
+      d.para([b('Before closing it: '), 'run the website check again and confirm this check passes.']);
+    });
+    H('Limitations');
+    d.table([{ t: 'Not done', w: 44 }, { t: 'Why it matters', w: 56 }], [['Certificate and TLS settings', 'Weak TLS versions or an expiring certificate would not show here'], ['Pages behind a login', 'Most serious web weaknesses are in signed-in areas'], ['Forms, uploads and APIs', 'Injection and access-control bugs need testing these directly'], ['Other pages and subdomains', 'Only the home page and a few known file paths were requested'], ['Server code and hosting settings', 'Settings that do not appear in answers cannot be seen'], ['Review by a person', 'These are automated checks; a person may find what they miss']]);
+    H('Who did this work');
+    d.facts([['Prepared by', TEAM_NAME], ['Kind of work', 'Automated, read-only checks by the Apptochain scanner. Not an independent audit and not a certification.'], ['Named auditors', det.auditors || 'None. No person has reviewed this report'], ['Approval', det.approvedBy || 'Not yet approved. No named auditor has signed this report.']]);
+    d.page(); d.h1('Appendix. Technical record');
+    d.facts([['Scanner', s.version], ['Host', host], ['Proof method', s.proof || 'Not recorded'], ['Started', when(s.startedAt)], ['Finished', when(s.finishedAt)], ['Requests made', String(s.requests || 0)], ['Results fingerprint (SHA-256)', [m(fp)]]], { head: 'Item', value: 'Value' });
+    d.para('The results fingerprint is the SHA-256 of the recorded results. If any result changes, the fingerprint changes.');
+    const bytes = await d.build();
+    return { bytes, ref, pages: d.pages.length, score, open: left, fingerprint: fp, filename: host.replace(/[^a-z0-9.-]/g, '') + '-Website-Check-' + new Date(now).toISOString().slice(0, 10) + '.pdf' };
+  }
+  const TEAM_NAME = 'Apptochain Security Auditing Team';
+  return { build, buildWebsite, mainOf, fingerprint };
 });
