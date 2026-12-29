@@ -426,7 +426,7 @@ contract Prize {
 }`);
   add('approve-race', 'info', 'tidy', 'Changing an approval can be raced',
     'approve replaces the old amount in one step, and the token has no increaseAllowance or decreaseAllowance. A spender who sees a change coming can use the old amount first and then the new one.',
-    'Add increaseAllowance and decreaseAllowance, or ask wallets to set the approval to zero before changing it.',
+    'Ask wallets to set the approval to zero, wait for that to confirm, check what was spent, and only then set the new amount. Adding increaseAllowance and decreaseAllowance makes changes safer, but does not remove the ordering risk completely.',
     `contract Token {
   mapping(address => mapping(address => uint)) public allowance;
   function approve(address s, uint n) external returns (bool) { allowance[msg.sender][s] = n; return true; }
