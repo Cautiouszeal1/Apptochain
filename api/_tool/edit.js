@@ -14,6 +14,7 @@
 
   // ---------- labels ----------
   const LABEL = {
+    status: 'Document status', auditors: 'Named auditors (only real people who reviewed it)', auditorQuals: 'Their qualifications and experience (only if they can be checked)', kindOfWork: 'Kind of work', approvedBy: 'Approved by (filled in only by the person who approves the report)', coverLine: 'Line under the team name on the cover', reviewedLabel: 'Label for the review row',
     project: 'Project name in the report', symbol: 'Token symbol', network: 'Network', version: 'Report version', about: 'About the project', summary: 'Summary points',
     openReview: 'Why this review was done', independence: 'Independence statement', teamNote: 'Note from the team', reviewer: 'Reviewed by (a person who really read the code)', readBy: 'Read by',
     readNote: 'How the code was read', readOnly: 'Code was only read, not tested', done: 'Work that was done', scopeNotes: 'Scope notes', notDone: 'Work that was not done',
@@ -118,7 +119,8 @@
       if (!det.version) det.version = '1.0';
       body.replaceChildren(el('h2', { text: 'Cover and details' }), el('div', { class: 'fields' },
         field('Report date', box(iso(d.now || Date.now()), false, v => { if (/^\d{4}-\d\d-\d\d$/.test(v)) { d.now = Date.parse(v + 'T' + new Date(d.now || Date.now()).toISOString().slice(11)); } }, { type: 'date' })),
-        ...COVER_KEYS.filter(k => k in det).map(k => detField(det, k))));
+        ...COVER_KEYS.filter(k => k in det).map(k => detField(det, k))),
+        el('h2', { text: 'Who did this work and approval' }), el('p', { class: 'muted', text: 'Never type a name, qualification or approval that is not real. Leave a box empty and the report says so honestly.' }), el('div', { class: 'fields' }, ...['status', 'auditors', 'auditorQuals', 'kindOfWork', 'approvedBy'].map(k => { if (!(k in det)) det[k] = ''; return detField(det, k); })));
     }
     else if (section === 'text') {
       const extra = Object.keys(det).filter(k => typeof det[k] === 'string' && ![...TEXT_KEYS, ...COVER_KEYS, ...SCOPE_KEYS].includes(k));
@@ -188,10 +190,10 @@
 
   // ---------- tests ----------
   function drawTests(body, det) {
-    const list = det.tests, RES = ['Passed', 'Failed', 'Not run'];
+    const list = det.tests, RES = ['Passed', 'Reproduced', 'Failed', 'Not run'];
     const rows = list.map((t, i) => el('div', { class: 'trow' }, box(t.name, false, x => { t.name = x; }, { 'aria-label': 'Test ' + (i + 1) }), select(RES.map(v => [v, v]), RES.includes(t.result) ? t.result : 'Passed', x => { t.result = x; }), box(t.note, false, x => { t.note = x; }, { placeholder: 'Detail', 'aria-label': 'Detail of test ' + (i + 1) }),
       el('div', { class: 'ctl' }, i > 0 && mini('↑', () => { [list[i - 1], list[i]] = [list[i], list[i - 1]]; draw(); changed(true); }, 'Move up'), mini('Remove', () => { list.splice(i, 1); draw(); changed(true); }))));
-    body.replaceChildren(el('h2', { text: 'Tests' }), el('p', { class: 'muted', text: 'Tests listed in the report. Only list tests that were really run.' }), el('div', { class: 'fields' }, field('Note on the tests', box(det.testNote, true, x => { det.testNote = x; }), true)),
+    body.replaceChildren(el('h2', { text: 'Tests' }), el('p', { class: 'muted', text: 'Tests listed in the report. Only list tests that were really run. Use “Reproduced” for a test that shows a problem from a finding really happens.' }), el('div', { class: 'fields' }, field('Note on the tests', box(det.testNote, true, x => { det.testNote = x; }), true)),
       ...(list.length ? [el('div', { class: 'trow muted' }, el('b', { text: 'Test' }), el('b', { text: 'Result' }), el('b', { text: 'Detail' }), el('span')), ...rows] : [el('p', { class: 'muted', text: 'No tests are listed.' })]),
       el('div', { class: 'addrow' }, mini('Add a test', () => { list.push({ name: '', result: 'Passed', note: '' }); draw(); changed(true); })));
   }

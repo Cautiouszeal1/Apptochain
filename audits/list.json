@@ -1,5 +1,14 @@
 [
   {
+    "file": "UHRATE-Token-Audit-v1.4-2026-12-29.pdf",
+    "name": "UHRATE (UHR)",
+    "kind": "Token audit",
+    "date": "2026-12-29",
+    "network": "BNB Chain",
+    "address": "0x988420b51EAa1B891B0EbfEd1dE9Fe092a29B655",
+    "summary": "No critical, high or medium problem. One low point is open: tokens sent to the token contract itself are lost. Eight plain wallets hold the whole supply."
+  },
+  {
     "file": "OpenHelix-Security-Audit-v2.3-2026-12-20.pdf",
     "name": "OpenHelix",
     "kind": "Internal security audit",
@@ -8,10 +17,10 @@
     "summary": "One high-risk problem is open: 98.9% of PHELIX was in seven wallets with no lock. Eleven other problems were fixed."
   },
   {
-    "file": "Krutez-Security-Audit-v3.1-2026-12-27.pdf",
+    "file": "Krutez-Security-Audit-v3.2-2026-12-29.pdf",
     "name": "Krutez",
     "kind": "Internal security audit",
-    "date": "2026-12-27"
+    "date": "2026-12-29"
   },
   {
     "file": "Uniswap-V2-Core-Review-2026-12-20.pdf",
