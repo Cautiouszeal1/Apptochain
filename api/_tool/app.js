@@ -137,7 +137,7 @@
     const result = examine(files);
     if (result.empty) { (t || tell)('No contract, page or server code was found in that.'); return; }
     const main = R.mainOf(result.contracts), details = cleanDetails({ about: meta.about });
-    cur = { files, result, states: {}, name: meta.name || (main ? main.name : 'Project'), where: meta.where || '', place: meta.place || null, source: meta.source || null, repo: meta.repo || null, info: meta.info || '', tab: 'problems', sev: '', fp: '', ai: null, savedId: '', details, token: meta.token || null, live: meta.live || null, deps: null };
+    cur = { files, result, states: {}, name: meta.name || (main ? main.name : 'Project'), where: meta.where || '', place: meta.place || null, source: meta.source || null, repo: meta.repo || null, info: meta.info || '', tab: 'problems', sev: '', fp: '', ai: null, savedId: '', details, token: meta.token || null, nft: meta.nft || null, live: meta.live || null, deps: null };
     if (files.length === 1 && !cur.where) { code.value = files[0].text; keep('code', files[0].text); show('paste'); }
     if (location.hash !== '#scan') location.hash = 'scan';
     draw(); follow(cur); setTimeout(() => $('result').scrollIntoView(), 60);
@@ -253,10 +253,10 @@
   async function makePDF(c, kind) {
     const s = c.source, r = await R.build({
       kind, name: c.details.project || c.name, files: c.files, result: { ...c.result, findings: mark(c) }, app: c.result.app, deps: c.deps, library: LIB, counts: COUNTS, score: E.score,
-      token: c.token, live: c.live, holders: c.holders || null, proof: s && s.proof && s.proof.runtime ? s.proof : null, compiler: s ? s.compiler : '', from: s ? s.from : '', proxy: s && s.usedImplementation ? s.proxy : '', repo: c.repo,
+      token: c.token, live: c.live, holders: c.holders || null, nft: c.nft || null, proof: s && s.proof && s.proof.runtime ? s.proof : null, compiler: s ? s.compiler : '', from: s ? s.from : '', proxy: s && s.usedImplementation ? s.proxy : '', repo: c.repo,
       details: { ...c.details, reviewDate: Date.now(), network: c.details.network || (c.place ? CHAINS[c.place.chain] : '') }
     });
-    lastReport = { name: c.details.project || (c.token && c.token.name) || c.name, kind: kind === 'token' ? 'Token audit' : 'Security audit', bytes: r.bytes, filename: r.filename, network: c.place ? CHAINS[c.place.chain] : '', address: c.place ? c.place.address : '' };
+    lastReport = { name: c.details.project || (c.token && c.token.name) || (c.nft && c.nft.name) || c.name, kind: kind === 'token' ? 'Token audit' : c.nft ? 'NFT audit' : 'Security audit', bytes: r.bytes, filename: r.filename, network: c.place ? CHAINS[c.place.chain] : '', address: c.place ? c.place.address : '' };
     return r;
   }
   async function pdf(c, kind, btn, out) {
@@ -383,9 +383,42 @@
     e.preventDefault(); const out = $('token-result'), b = e.target.querySelector('.btn'), chain = $('token-chain').value, address = $('token-address').value.trim();
     if (!/^0x[0-9a-fA-F]{40}$/.test(address)) { out.innerHTML = '<p class="error">That isn’t a full contract address. It starts with 0x and has 42 characters.</p>'; return; }
     b.disabled = true; out.innerHTML = '<p class="lead">Reading the blockchain and running the safe tests…</p>';
-    try { const q = at(chain, address), [t, l, h] = await Promise.all([ask('token', q), ask('live', q).catch(() => null), ask('holders', q).catch(() => null)]); drawToken(t, l && l.isContract ? l : null, chain, h); } catch (x) { out.innerHTML = `<p class="error">${esc(x.message)}</p>`; }
+    try {
+      const q = at(chain, address);
+      if ($('token-type').value === 'nft') { out.innerHTML = '<p class="lead">Reading the collection from the blockchain…</p>'; const n = await ask('nft', q); drawNFT(n, chain); }
+      else { const [t, l, h] = await Promise.all([ask('token', q), ask('live', q).catch(() => null), ask('holders', q).catch(() => null)]); drawToken(t, l && l.isContract ? l : null, chain, h); }
+    } catch (x) { out.innerHTML = `<p class="error">${esc(x.why === 'not_a_contract' ? 'That address isn’t a contract on this network. Check the network and try again.' : x.message)}</p>`; }
     b.disabled = false;
   };
+
+  /* ---------- NFT collection check ---------- */
+  function drawNFT(n, chain) {
+    const out = $('token-result'), rows = [], flag = (s, label, value, why) => rows.push([s, label, value, why]), g = n.goplus, yn = x => x === true ? 'Yes' : x === false ? 'No' : 'Not reported';
+    if (!n.standard) flag('medium', 'Standard', 'Not reported', 'The contract did not say it is ERC-721 or ERC-1155. It may be a token, or an NFT contract without the standard interface check.');
+    else flag('ok', 'Standard', n.standard, n.interfaces.enumerable ? 'It can also list every NFT (Enumerable).' : '');
+    flag('info', 'NFTs in existence', n.totalMinted !== null ? big(n.totalMinted) : 'Not shown', n.totalMinted === null ? 'The contract has no totalSupply. Check the code for a maximum.' : '');
+    if (g && g.owners !== null) flag('info', 'Holders', big(String(g.owners)), 'From GoPlus.');
+    flag(n.owner ? 'medium' : 'info', 'Owner', n.owner || 'Not shown', n.owner ? 'This wallet can use owner-only functions, such as changing metadata or royalties, if the code has them.' : '');
+    if (n.royalty) flag(n.royalty.bps > 1000 ? 'medium' : 'info', 'Royalty', (+(n.royalty.bps / 100).toFixed(2)) + '% of each resale', 'Paid to ' + n.royalty.receiver + '.');
+    else flag('info', 'Royalty', 'No ERC-2981 royalty reported', '');
+    if (n.storage) flag(n.storage.kind === 'web' ? 'high' : n.storage.kind === 'unknown' ? 'medium' : 'ok', 'Where the artwork and traits are stored', n.storage.label, n.tokenURI ? 'Token ' + n.sampleId + ': ' + n.tokenURI.slice(0, 120) : 'No metadata address could be read for token 0 or 1.');
+    flag(n.proxy ? 'medium' : 'ok', 'Can the code change?', n.proxy ? 'Yes, it’s upgradeable' : 'No standard upgrade slot is set', n.proxy ? 'The code now runs from ' + n.proxy.implementation + '.' : '');
+    if (g) [['privilegedMint', 'Owner can mint without limit', 'high'], ['privilegedBurn', 'Owner can burn holders’ NFTs', 'high'], ['transferWithoutApproval', 'NFTs can move without approval', 'high'], ['oversupply', 'Minting can exceed the supply', 'medium'], ['selfDestruct', 'Contract can self-destruct', 'high']].forEach(([k, label, s]) => { if (g[k] !== null) flag(g[k] ? s : 'ok', label, yn(g[k]) + ' (GoPlus)', ''); });
+    const order = { high: 0, medium: 1, low: 2, ok: 3, info: 4 }, tag = { high: 'Warning', medium: 'Check', low: 'Minor', ok: 'Good', info: 'Fact' }; rows.sort((a, b) => order[a[0]] - order[b[0]]);
+    out.innerHTML = `<h2>${esc(n.name || 'Unnamed collection')}${n.symbol ? ' (' + esc(n.symbol) + ')' : ''}</h2><dl class="meta"><div><dt>Network</dt><dd>${esc(n.chain)}</dd></div><div><dt>Address</dt><dd class="mono">${esc(n.address)}</dd></div>${n.block ? `<div><dt>Read at block</dt><dd>${esc(String(n.block.number))}</dd></div>` : ''}</dl>
+      <div class="acts"><button class="btn gold" type="button" data-n="pdf">NFT audit (PDF)</button><button class="btn line" type="button" data-n="scan">Open in the scanner</button><a class="btn line" href="${esc(n.explorer)}/address/${esc(n.address)}" target="_blank" rel="noopener">Open in explorer</a></div><p class="note" id="token-say" role="status"></p>
+      <h3 class="sub">Live facts</h3>${rows.map(r => `<div class="power"><strong>${esc(r[1])}</strong><span class="sev ${r[0]}">${tag[r[0]]}</span><p><b>${esc(r[2])}</b>${r[3] ? '<br>' + esc(r[3]) : ''}</p></div>`).join('')}
+      ${n.missing.length ? `<p class="note">Could not be read: ${esc(n.missing.join('; '))}.</p>` : ''}<p class="note">Facts come from read-only calls to the blockchain${g ? ' and from GoPlus' : ''}. They don’t prove that the collection is honest. The PDF adds the code scan with ${COUNTS.contract} checks, including the NFT ones.</p>`;
+    const note = x => { $('token-say').textContent = x; }, empty = { findings: [], contracts: [], imports: [], lines: 0, compiler: '' };
+    out.querySelectorAll('[data-n]').forEach(b => { b.onclick = async () => {
+      b.disabled = true; note('Finding the published source code…'); let s = null; try { s = await ask('source', at(chain, n.address)); } catch (x) { if (x.why !== 'not_verified') { note(x.message); b.disabled = false; return; } }
+      b.disabled = false;
+      if (b.dataset.n === 'scan') { if (!s) { note('The source code isn’t published, so there’s nothing to open in the scanner. You can still make the PDF from the live facts.'); return; } open(s.files, { name: n.name || s.name, where: n.chain + ' ' + n.address, place: { chain, address: n.address }, source: s, nft: n }); return; }
+      const files = s ? s.files : [], c = { files, result: s ? examine(files) : { ...empty, app: A.scan([], AL) }, states: {}, name: n.name || (s && s.name) || 'NFT collection', place: { chain, address: n.address }, source: s, nft: n, live: null, deps: null, repo: null, details: cleanDetails({ symbol: n.symbol || '', network: n.chain }) };
+      if (!s) note('The source code isn’t published, so the PDF covers the live facts only.');
+      await pdf(c, 'full', b, note);
+    }; });
+  }
   function drawToken(t, live, chain, holders) {
     const out = $('token-result');
     if (!t.isContract) { out.innerHTML = `<div class="empty"><h3>That address isn’t a contract on ${esc(t.chain)}</h3><p>It may be an ordinary wallet, or a contract on another network. Check the network and try again.</p></div>`; return; }

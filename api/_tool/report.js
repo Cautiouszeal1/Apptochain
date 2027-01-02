@@ -46,7 +46,7 @@
   function drawLogo(d) { d.rect(48, 52, 34, 34, P.INK); const at = r => r.map(p => [48 + p[0] * .034, 52 + p[1] * .034]); d.path(at([[770,371],[770,234],[769,229],[765,225],[759,223],[722,219],[688,215],[656,210],[627,205],[600,199],[576,191],[552,183],[531,174],[510,163],[491,151],[488,150],[485,150],[482,151],[463,163],[442,174],[420,183],[397,191],[372,199],[345,205],[315,210],[283,215],[249,219],[211,223],[204,225],[200,229],[199,236],[199,425],[203,490],[214,548],[232,601],[256,648],[284,691],[318,729],[354,764],[394,795],[436,823],[479,848],[484,851],[489,851],[494,848],[531,827],[566,805],[598,781],[628,755],[655,729],[680,701],[702,672],[721,642],[737,611],[750,579]]), '#ffffff', 1.5); d.shape([[[455,284],[516,284],[629,569],[782,406],[812,427],[616,641],[605,641],[558,533],[416,533],[376,641],[314,641]], [[486,351],[434,486],[539,486]]].map(at), P.GOLD); }
   async function build(data) {
     const full = data.kind === 'full', now = data.now || Date.now(), det = data.details || {}, res = data.result, files = data.files, live = data.live || null, chain = data.token || null, proof = data.proof || null, app = full ? data.app || null : null, deps = full ? data.deps || null : null;
-    const sol = files.filter(f => /\.sol$/i.test(f.name) || !/\.\w+$/.test(f.name)), main = (det.mainContract && res.contracts.find(c => c.name === det.mainContract)) || mainOf(res.contracts), tr = main ? main.traits : null, isToken = !det.openReview && (!!(tr && tr.token) || !!(chain && chain.supply));
+    const sol = files.filter(f => /\.sol$/i.test(f.name) || !/\.\w+$/.test(f.name)), main = (det.mainContract && res.contracts.find(c => c.name === det.mainContract)) || mainOf(res.contracts), tr = main ? main.traits : null, nftData = data.nft || null, isToken = !nftData && !det.openReview && (!!(tr && tr.token) || !!(chain && chain.supply));
     const manual = (det.findings || []).filter(f => f && f.title), reviewed = !!det.reviewer, ai = !reviewed && det.readBy ? det.readBy : '', onlyRead = !!det.readOnly, holders = data.holders || null, name = det.project || data.name || 'Untitled project', symbol = (chain && chain.symbol) || det.symbol || '';
     const lib = data.library, stateName = { fixed: 'Fixed', dismissed: 'Not a problem', accepted: 'Accepted' };
     // One register for everything found, worst first
@@ -73,8 +73,8 @@
     data.fp = files.length ? await fingerprint(files) : '';
     const stamp = new Date(now).toISOString().slice(0, 10).replace(/-/g, ''), tag = (symbol || name).normalize('NFD').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 10) || 'PROJECT', version = det.version || '1.0';
     const ref = det.ref || `APT-${tag}-${stamp}-${(data.fp || (live && live.codeHash) || '0000').slice(0, 4).toUpperCase()}`;
-    const title = reviewed || ai ? 'Comprehensive Manual Audit' : (full ? 'Security Audit Report' : 'Token Security Audit'), TEAM = 'Apptochain Security Auditing Team', mark = reviewed ? 'Reviewed report' : day(now), network = chain ? chain.chain : det.network || '', address = chain ? chain.address : (proof && proof.address) || '';
-    const explorer = chain ? chain.explorer : '';
+    const title = reviewed || ai ? 'Comprehensive Manual Audit' : nftData ? 'NFT Collection Audit' : (full ? 'Security Audit Report' : 'Token Security Audit'), TEAM = 'Apptochain Security Auditing Team', mark = reviewed ? 'Reviewed report' : day(now), network = chain ? chain.chain : nftData ? nftData.chain : det.network || '', address = chain ? chain.address : (proof && proof.address) || (nftData && nftData.address) || '';
+    const explorer = chain ? chain.explorer : nftData && nftData.explorer || '';
 
     const tied = /\bconnected to\b|not independent|share an owner|same owner/i.test(det.independence || '');
     const d = new P.Doc({ title: name + ': ' + title, author: 'Apptochain', subject: 'Security report ' + ref, head: 'Apptochain  |  ' + name.slice(0, 44) + '  |  ' + title, mark, foot: ref + '  |  Version ' + version, date: now });
@@ -173,7 +173,7 @@
     (det.scopeNotes || []).forEach(t => d.para(t));
     if (data.from) d.para(`The contract source came from ${data.from}${data.proxy ? '. The address is a proxy, so the code it points to was examined' : ''}.`);
     if (proof && proof.runtime) d.facts([['Checked by', proof.by], ['Running code matches the source', proof.runtime.replace(/_/g, ' ')], ['Deployment code matches the source', (proof.creation || 'not stated').replace(/_/g, ' ')], ['Compiler', data.compiler || res.compiler || 'Not stated'], ['Optimiser', proof.optimizer], proof.transaction && ['Deployment transaction', [m(proof.transaction)]], proof.block && ['Deployment block', group(proof.block)], proof.deployer && ['Deployed by', [m(proof.deployer)]]], { head: 'Source check', value: 'Result' });
-    const liveRows = [proof && proof.runtime && ['Source matches deployed code; deployment transaction, block and deployer', proof.by, proof.at ? when(proof.at) : day(now)], chain && chain.isContract && ['Name, supply, decimals, owner, pause and upgrade slot', 'A ' + chain.chain + ' node', chain.block ? 'Block ' + group(chain.block.number) + ', ' + when(chain.block.time) : day(now)], chain && chain.market && ['Trading pairs and liquidity', 'DexScreener', day(now)], holders && ['Largest holders and their shares', holders.by, when(holders.at)], holders && holders.market && ['DEX trading pool, measured buy and sell tax', holders.by, when(holders.at)], live && live.tests && ['Read-only test calls', 'A blockchain node', live.block ? 'Block ' + group(live.block) : day(now)], ...(data.liveExtra || [])].filter(Boolean);
+    const liveRows = [proof && proof.runtime && ['Source matches deployed code; deployment transaction, block and deployer', proof.by, proof.at ? when(proof.at) : day(now)], chain && chain.isContract && ['Name, supply, decimals, owner, pause and upgrade slot', 'A ' + chain.chain + ' node', chain.block ? 'Block ' + group(chain.block.number) + ', ' + when(chain.block.time) : day(now)], chain && chain.market && ['Trading pairs and liquidity', 'DexScreener', day(now)], holders && ['Largest holders and their shares', holders.by, when(holders.at)], holders && holders.market && ['DEX trading pool, measured buy and sell tax', holders.by, when(holders.at)], live && live.tests && ['Read-only test calls', 'A blockchain node', live.block ? 'Block ' + group(live.block) : day(now)], nftData && ['NFT standard, name, supply, owner, royalty and metadata address', 'A ' + nftData.chain + ' node', nftData.block ? 'Block ' + group(nftData.block.number) + ', ' + when(nftData.block.time) : day(now)], nftData && nftData.goplus && ['NFT holder count and risk flags', 'GoPlus', when(nftData.goplus.at)], ...(data.liveExtra || [])].filter(Boolean);
     if (liveRows.length) { d.h2('Live data used'); d.table([{ t: 'What', w: 48 }, { t: 'Source', w: 20 }, { t: 'When', w: 32 }], liveRows, { size: 8.6 }); d.para('Everything else in this report comes from the source code and the tests.'); }
     d.para([b('Not part of this work: '), (full ? 'live hosting and account settings, private keys, outside services, wallet apps, business plans and token economics' : 'the project’s website and servers, private keys, ' + (holders ? '' : 'who holds the tokens, ') + 'promised locks or allocations, and token economics') + '.']);
 
@@ -203,6 +203,7 @@
         files.length && step('Known problems (scanner)', 'Passed', [sol.length && data.counts.contract + ' contract checks', full && app && data.counts.app + ' website and server checks'].filter(Boolean).join(' and ')),
         (sol.length || address) && step('Source compared with deployed code', proof && proof.runtime ? (/match/.test(proof.runtime) ? 'Passed' : 'Failed') : 'Skipped', proof && proof.runtime ? proof.by + ': ' + proof.runtime.replace(/_/g, ' ') : address ? 'No comparison result was available' : 'No contract address was given'),
         !full && step('Read-only tests on the live contract', live && live.tests ? 'Passed' : 'Skipped', live && live.tests ? many(live.tests.length, 'call') + ' at one block' : 'Not run for this report'),
+        nftData && step('Live NFT facts', 'Passed', (nftData.standard || 'Unknown standard') + (nftData.missing && nftData.missing.length ? '; ' + many(nftData.missing.length, 'value') + ' could not be read' : '')),
         isToken && step('Holder list', holders ? 'Passed' : 'Skipped', holders ? 'From ' + holders.by + ', ' + day(holders.at) : 'No holder data was used'),
         full && step('Package versions against known problems', deps ? 'Passed' : 'Skipped', deps ? many(deps.checked, 'version') + ' checked on OSV.dev' : 'Not run for this report'),
         step('Reading and testing by the team', ai || reviewed ? 'Passed' : 'Skipped', ai || reviewed ? (typed.length ? many(typed.length, 'finding') + ' recorded' : 'No finding recorded') + ((det.tests || []).length ? '; ' + many(det.tests.length, 'test') + ' on a private copy' : '') : 'Only the scanner ran')].filter(Boolean);
@@ -258,6 +259,28 @@
         ['Does a transfer call other contracts?', tr.hooks.length ? 'Yes' : 'No', tr.hooks.length ? 'It calls: ' + fn(tr.hooks.slice(0, 6)) : 'Transfers stay inside this contract'],
         ['Can the code be replaced?', tr.upgrade || (chain && chain.proxy && chain.proxy.kind === 'upgradeable') ? 'Yes' : 'No', tr.upgrade ? 'It contains upgrade code' : chain && chain.proxy && chain.proxy.kind === 'upgradeable' ? 'The address is an upgradeable proxy' : 'No upgrade code was found'],
         ['Is there an owner?', tr.owner ? 'Yes' : 'No', tr.owner ? 'See the section on owner powers' : 'No owner or admin role was found']]);
+    }
+
+    /* ---------- NFT collection ---------- */
+    if (nftData) {
+      const N = nftData, yn = x => x === true ? 'Yes' : x === false ? 'No' : 'Not reported', g = N.goplus;
+      H('The NFT collection');
+      d.para(`These facts were read from ${N.chain} with read-only calls${N.block ? ' at block ' + group(N.block.number) + ', ' + when(N.block.time) : ''}. They describe the collection at that moment and can change.`);
+      d.facts([['Standard', N.standard || 'Not stated by the contract (no ERC-721 or ERC-1155 interface reported)'], ['Name', (N.name || 'Not shown') + (N.symbol ? ' (' + N.symbol + ')' : '')], ['NFTs in existence', N.totalMinted !== null && N.totalMinted !== undefined ? group(Number(N.totalMinted)) : 'Not shown by the contract'], g && g.owners !== null && ['Holders', group(g.owners) + ' (GoPlus)'],
+        ['Owner', N.owner ? [m(N.owner)] : 'Not shown by the contract'], ['Royalty', N.royalty ? String(+(N.royalty.bps / 100).toFixed(2)) + '% of each resale' : 'No ERC-2981 royalty reported'], N.royalty && N.royalty.receiver && ['Royalty receiver', [m(N.royalty.receiver)]],
+        ['Sample metadata address', N.tokenURI ? 'Token ' + N.sampleId + ': ' + N.tokenURI.slice(0, 160) : 'Not readable'], ['Where the metadata is stored', N.storage ? N.storage.label : 'Not readable'], ['Can the code change?', N.proxy ? 'Yes. It is upgradeable; the code now runs from ' + N.proxy.implementation : 'No standard upgrade slot is set']].filter(Boolean), { head: 'Fact', value: 'Value' });
+      const notes = [];
+      if (N.storage && N.storage.kind === 'web') notes.push('The metadata is on an ordinary web server. Whoever runs it can change the images and traits, or they disappear if the server goes down, without any change to the contract.');
+      if (N.storage && N.storage.kind === 'ipfs') notes.push('The metadata is on IPFS, so the files at that address can’t change. Check the findings for whether the owner can point the contract at a different address.');
+      if (N.royalty && N.royalty.bps > 1000) notes.push('The royalty is above 10%, which is high for an NFT collection.');
+      if (N.proxy) notes.push('Whoever controls upgrades can replace the rules described in this report.');
+      notes.forEach(t => d.para(t));
+      if (g) {
+        d.h2('Risk flags reported by GoPlus', { keep: 140 });
+        d.para(`GoPlus, a public security data service, reported these on ${day(g.at)}. They come from its own analysis, not from this review.`);
+        d.table([{ t: 'Flag', w: 60 }, { t: 'GoPlus says', w: 40 }], [['The owner can mint without limit', yn(g.privilegedMint)], ['The owner can burn holders’ NFTs', yn(g.privilegedBurn)], ['NFTs can be moved without the holder’s approval', yn(g.transferWithoutApproval)], ['Minting can exceed the stated supply', yn(g.oversupply)], ['Approvals are restricted', yn(g.restrictedApproval)], ['The contract can self-destruct', yn(g.selfDestruct)], ['Source is open on the explorer', yn(g.openSource)]], { size: 8.8 });
+      } else d.para('GoPlus had no NFT record for this address, so no outside risk flags are shown.');
+      if ((N.missing || []).length) d.para([b('Could not be read: '), N.missing.join('; ') + '.']);
     }
 
     /* ---------- Findings ---------- */
@@ -377,7 +400,7 @@
       d.meta.extra = JSON.stringify({ v: 1, made: Date.now(), data: { ...keep, details: det, files: slim } });
     } catch (e) { d.meta.extra = ''; if (typeof process === 'object' && process.env && process.env.EDIT_DEBUG) console.error('edit copy:', e.message); }
     const bytes = await d.build(), safe = (full ? name : name.replace(/\s*token$/i, '') || name).normalize('NFD').replace(/[^\w .-]+/g, '').trim() || 'Project';
-    return { bytes, ref, pages: d.pages.length, score: files.length ? score : null, open: left, filename: `${safe.replace(/ +/g, '-')}-${full ? 'Security' : 'Token'}-Audit-${new Date(now).toISOString().slice(0, 10)}.pdf` };
+    return { bytes, ref, pages: d.pages.length, score: files.length ? score : null, open: left, filename: `${safe.replace(/ +/g, '-')}-${nftData ? 'NFT' : full ? 'Security' : 'Token'}-Audit-${new Date(now).toISOString().slice(0, 10)}.pdf` };
   }
   /* ---------- Website check report ----------
      buildWebsite(data): data.site is the answer from /api/site (host, version, times, proof method, checks).

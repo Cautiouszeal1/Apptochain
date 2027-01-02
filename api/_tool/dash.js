@@ -64,7 +64,7 @@
     $('c-name').textContent = f.name; $('c-size').textContent = size(f.size); $('chosen').hidden = false; $('drop').hidden = true;
     if (!$('name').value) $('name').value = f.name.replace(/\.pdf$/i, '').replace(/[-_]*(security[-_ ]?)?(review|audit)[-_]*/ig, ' ').replace(/[-_]*20\d\d-?\d\d-?\d\d/, '').replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
     const d = /(20\d\d)-?(\d\d)-?(\d\d)/.exec(f.name); if (d) $('date').value = d[1] + '-' + d[2] + '-' + d[3];
-    if (/review/i.test(f.name)) $('kind').value = 'Security review'; else if (/internal/i.test(f.name)) $('kind').value = 'Internal security audit'; else if (/token/i.test(f.name)) $('kind').value = 'Token audit'; else if (/audit/i.test(f.name)) $('kind').value = 'Security audit';
+    if (/review/i.test(f.name)) $('kind').value = 'Security review'; else if (/internal/i.test(f.name)) $('kind').value = 'Internal security audit'; else if (/nft/i.test(f.name)) $('kind').value = 'NFT audit'; else if (/token/i.test(f.name)) $('kind').value = 'Token audit'; else if (/audit/i.test(f.name)) $('kind').value = 'Security audit';
   }
   $('file').onchange = e => pick(e.target.files[0]);
   $('c-clear').onclick = () => pick(null);

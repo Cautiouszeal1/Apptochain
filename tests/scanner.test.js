@@ -137,5 +137,38 @@ const GOOD_HEADERS = { 'content-type': 'text/html', 'strict-transport-security':
       assert.equal((await call(scans, 'GET', {})).body.scans.length, 0);
     } finally { global.fetch = realFetch; }
   });
+
+  // ----- NFT lookup against a fake blockchain node -----
+  await t('the NFT lookup reads the standard, name, supply, owner, royalty and metadata storage', async () => {
+    const realFetch = global.fetch, nft = require('../api/_lookups/nft'), { CHAINS } = require('../api/_shared');
+    const encStr = s => { const b = Buffer.from(s, 'utf8').toString('hex'); return '0x' + '20'.padStart(64, '0') + (b.length / 2).toString(16).padStart(64, '0') + b.padEnd(Math.max(64, Math.ceil(b.length / 64) * 64), '0'); };
+    const w = x => BigInt(x).toString(16).padStart(64, '0');
+    const answers = { '0x06fdde03': encStr('Test Apes'), '0x95d89b41': encStr('TAPE'), '0x18160ddd': '0x' + w(4321), '0x8da5cb5b': '0x' + '0'.repeat(24) + '1111111111111111111111111111111111111111', '0xe8a3d485': null };
+    global.fetch = async (url, o) => {
+      const body = o && o.body ? JSON.parse(o.body) : null; let result = null, error = null;
+      if (url.includes('gopluslabs')) return { ok: true, status: 200, headers: { get: () => null }, body: (async function* () { yield Buffer.from(JSON.stringify({ result: { '0x00000000000000000000000000000000000000aa': { nft_owner_number: '1200', nft_items: '4321', privileged_minting: { value: 1 }, nft_open_source: 1 } } })); })() };
+      if (body.method === 'eth_getBlockByNumber') result = { number: '0x10', hash: '0xabc', timestamp: '0x5' };
+      else if (body.method === 'eth_getCode') result = '0x6080';
+      else if (body.method === 'eth_getStorageAt') result = '0x' + '0'.repeat(64);
+      else if (body.method === 'eth_call') {
+        const d = body.params[0].data;
+        if (d.startsWith('0x01ffc9a7')) result = '0x' + w(['80ac58cd', '5b5e139f', '2a55205a'].includes(d.slice(10, 18)) ? 1 : 0);
+        else if (d.startsWith('0xc87b56dd')) result = BigInt('0x' + d.slice(10)) === 1n ? encStr('https://api.testapes.io/meta/1') : null;
+        else if (d.startsWith('0x2a55205a')) result = '0x' + '0'.repeat(24) + '2222222222222222222222222222222222222222' + w(750);
+        else if (d in answers) result = answers[d]; else result = null;
+        if (result === null) error = { code: 3, message: 'execution reverted' };
+      }
+      const payload = error ? { jsonrpc: '2.0', id: 1, error } : { jsonrpc: '2.0', id: 1, result };
+      return { ok: true, status: 200, headers: { get: () => null }, body: (async function* () { yield Buffer.from(JSON.stringify(payload)); })() };
+    };
+    try {
+      const out = await new Promise(done => nft({}, { status(c) { this.c = c; return this; }, json(b) { done({ c: this.c, b }); } }, { chain: '56', address: '0x00000000000000000000000000000000000000aa' }));
+      assert.equal(out.c, 200); const b = out.b;
+      assert.equal(b.standard, 'ERC-721'); assert.equal(b.name, 'Test Apes'); assert.equal(b.symbol, 'TAPE'); assert.equal(b.totalMinted, '4321');
+      assert.equal(b.owner, '0x1111111111111111111111111111111111111111'); assert.equal(b.royalty.bps, 750); assert.equal(b.sampleId, 1);
+      assert.equal(b.storage.kind, 'web'); assert.equal(b.goplus.owners, 1200); assert.equal(b.goplus.privilegedMint, true);
+      assert.ok(b.missing.some(m => /contractURI/.test(m)), 'a refused call is listed, not hidden');
+    } finally { global.fetch = realFetch; }
+  });
   console.log(`${pass} of ${pass + fail} scanner tests passed`); if (fail) process.exit(1);
 })();

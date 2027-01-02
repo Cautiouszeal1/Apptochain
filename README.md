@@ -74,6 +74,10 @@ Edit the line `const TELEGRAM = 'apptochain';` at the top of `js/site.js`. If it
 
 The site’s address is `www.apptochain.online`. If it changes, replace it near the top of `index.html`, so shared links show the right preview.
 
+## NFT collections
+
+In **Token and NFT check**, choose *NFT collection*, the network and the contract address. The tool reads the collection from the blockchain (ERC-721 or ERC-1155, name, how many exist, owner, ERC-2981 royalty, a sample metadata address and whether it lives on IPFS, Arweave, in the contract or on an ordinary web server) and adds GoPlus's NFT risk flags. **NFT audit (PDF)** scans the published source with every contract check, including eight NFT checks: metadata the owner can change, royalty with no limit, the owner moving or burning holders' NFTs, no maximum supply, `_safeMint` reentry, a paid mint that never checks payment, and an owner-set operator approved for every holder. The PDF is titled *NFT Collection Audit* and has a section on the collection.
+
 ## Team history (scan IDs)
 
 Every PDF made in the team tool is recorded with a scan ID such as `SCN-20261229-1A2B3C4D`: what was scanned, the network, which steps passed, failed or were skipped and why, the findings, the score, the code fingerprint and the PDF's SHA-256. Find it under **History**.
@@ -98,6 +102,7 @@ All answer 404 to anyone who isn't signed in to the team area.
 | Route | What it does |
 | --- | --- |
 | `GET /api/lookup?what=source\|token\|live\|holders&chain=&address=` | Verified source, token facts, read-only live tests, holders |
+| `GET /api/lookup?what=nft&chain=&address=` | NFT collection facts: standard, name, NFTs in existence, owner, royalty, metadata address and where it is stored, upgrade slot, GoPlus NFT flags |
 | `GET /api/lookup?what=repo&url=` | Download a GitHub project to scan |
 | `POST /api/lookup?what=deps` | Check exact package versions against OSV.dev |
 | `GET /api/site?host=` | The proof value for a site, and where to put it |

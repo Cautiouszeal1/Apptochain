@@ -6,7 +6,7 @@
   else root.ApptoLibrary = make();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  const C = { money: 'Losing funds', access: 'Who can call', owner: 'Owner powers', sign: 'Signatures', price: 'Prices and trades', maths: 'Maths', stuck: 'Getting stuck', tidy: 'Compiler and upkeep' };
+  const C = { money: 'Losing funds', access: 'Who can call', owner: 'Owner powers', sign: 'Signatures', price: 'Prices and trades', maths: 'Maths', stuck: 'Getting stuck', tidy: 'Compiler and upkeep', nft: 'NFT collections' };
   const L = [];
   const add = (id, sev, cat, title, why, fix, bad, good, swc) => L.push({ id, sev, cat: C[cat], title, why, fix, bad: bad.trim(), good: good.trim(), swc: swc || 0 });
 
@@ -928,7 +928,101 @@ contract A {
   /* When a result is usually fine, and reasons a reviewer can pick when marking it "not a problem".
      Taken from how these results were judged in Apptochain's published reviews. "often" marks the checks that were
      right less than a quarter of the time there, so they are shown as worth a quick look rather than a warning. */
+
+  /* ---------- NFT collections (ERC-721 and ERC-1155) ---------- */
+  add('nft-metadata-change', 'medium', 'nft', 'The owner can change the artwork and metadata after sale',
+    'The owner can point the collection at a new metadata address at any time. Buyers paid for one set of images and traits, and the owner can swap them, or point them at a dead link.',
+    'Let the owner freeze the metadata for good once the collection is revealed, and store it on IPFS or Arweave.',
+    `contract Art is ERC721, Ownable {
+  string baseURI;
+  function setBaseURI(string calldata next) external onlyOwner { baseURI = next; }
+}`, `contract Art is ERC721, Ownable {
+  string baseURI; bool frozen;
+  function setBaseURI(string calldata next) external onlyOwner { require(!frozen); baseURI = next; }
+  function freeze() external onlyOwner { frozen = true; }
+}`);
+  add('nft-royalty-change', 'low', 'nft', 'The owner can set any royalty',
+    'The owner can change the royalty on resales with no upper limit, up to taking the whole sale price on marketplaces that honour ERC-2981.',
+    'Limit the royalty in the code, for example to 10%, and say so publicly.',
+    `contract Art is ERC721, ERC2981, Ownable {
+  function setRoyalty(address to, uint96 bps) external onlyOwner { _setDefaultRoyalty(to, bps); }
+}`, `contract Art is ERC721, ERC2981, Ownable {
+  function setRoyalty(address to, uint96 bps) external onlyOwner { require(bps <= 1000); _setDefaultRoyalty(to, bps); }
+}`);
+  add('nft-owner-transfer', 'high', 'nft', 'The owner can move anyone’s NFT',
+    'An owner-only function moves an NFT from any holder to any address, without the holder’s approval. Whoever controls the owner key can take every NFT in the collection.',
+    'Remove the function, or only allow moves that the holder approved.',
+    `contract Art is ERC721, Ownable {
+  function recover(address from, address to, uint256 id) external onlyOwner { _transfer(from, to, id); }
+}`, `contract Art is ERC721, Ownable {
+  function recover(address from, address to, uint256 id) external onlyOwner { require(_isApprovedOrOwner(msg.sender, id)); _transfer(from, to, id); }
+}`);
+  add('nft-owner-burn', 'medium', 'nft', 'The owner can destroy anyone’s NFT',
+    'An owner-only function burns any NFT by its number, whoever holds it.',
+    'Only let holders, or those they approved, burn their own NFTs.',
+    `contract Art is ERC721, Ownable {
+  function remove(uint256 id) external onlyOwner { _burn(id); }
+}`, `contract Art is ERC721, Ownable {
+  function remove(uint256 id) external { require(ownerOf(id) == msg.sender); _burn(id); }
+}`);
+  add('nft-no-max-supply', 'medium', 'nft', 'There is no limit on how many NFTs can be made',
+    'Minting has no maximum. More NFTs can always be created, which can make existing ones worth less, and buyers can’t rely on the collection size they were promised.',
+    'Set a fixed maximum supply in the code and check it in every mint function.',
+    `contract Art is ERC721 {
+  uint256 next;
+  function mint() external payable { require(msg.value >= 0.05 ether); _mint(msg.sender, next); next++; }
+}`, `contract Art is ERC721 {
+  uint256 next; uint256 constant MAX_SUPPLY = 10000;
+  function mint() external payable { require(msg.value >= 0.05 ether); require(next < MAX_SUPPLY); _mint(msg.sender, next); next++; }
+}`);
+  add('nft-safemint-reentry', 'high', 'nft', '_safeMint lets the buyer run code before the mint is recorded',
+    '_safeMint calls the receiving contract (onERC721Received) before this function finishes. Counts written after it, such as how many a wallet has minted, are still old during that call, so a contract can mint again and get past the limit.',
+    'Update every count before calling _safeMint, or add a nonReentrant guard.',
+    `contract Art is ERC721 {
+  mapping(address => uint256) minted; uint256 next; uint256 constant MAX_SUPPLY = 5000;
+  function mint(uint256 n) external {
+    require(minted[msg.sender] + n <= 2 && next + n <= MAX_SUPPLY);
+    for (uint256 i; i < n; i++) _safeMint(msg.sender, next + i);
+    minted[msg.sender] += n; next += n;
+  }
+}`, `contract Art is ERC721 {
+  mapping(address => uint256) minted; uint256 next; uint256 constant MAX_SUPPLY = 5000;
+  function mint(uint256 n) external {
+    require(minted[msg.sender] + n <= 2 && next + n <= MAX_SUPPLY);
+    uint256 first = next; minted[msg.sender] += n; next += n;
+    for (uint256 i; i < n; i++) _safeMint(msg.sender, first + i);
+  }
+}`);
+  add('nft-mint-unpaid', 'high', 'nft', 'A paid mint never checks the payment',
+    'The contract has a price, and the mint function accepts money, but it never checks msg.value. Anyone can mint for free.',
+    'Check msg.value against the price times the number minted.',
+    `contract Art is ERC721 {
+  uint256 price = 0.05 ether; uint256 next; uint256 constant MAX_SUPPLY = 5000;
+  function mint() external payable { require(next < MAX_SUPPLY); _mint(msg.sender, next++); }
+}`, `contract Art is ERC721 {
+  uint256 price = 0.05 ether; uint256 next; uint256 constant MAX_SUPPLY = 5000;
+  function mint() external payable { require(msg.value >= price); require(next < MAX_SUPPLY); _mint(msg.sender, next++); }
+}`);
+  add('nft-owner-operator', 'high', 'nft', 'The owner can approve an address to move every holder’s NFTs',
+    'isApprovedForAll says yes for an address the owner can change. Whoever the owner names there can move any NFT from any holder.',
+    'Don’t approve anyone automatically, or fix the address in the code so it can’t be changed.',
+    `contract Art is ERC721, Ownable {
+  address operator;
+  function setOperator(address o) external onlyOwner { operator = o; }
+  function isApprovedForAll(address holder, address op) public view override returns (bool) {
+    if (op == operator) return true;
+    return super.isApprovedForAll(holder, op);
+  }
+}`, `contract Art is ERC721, Ownable {
+  function isApprovedForAll(address holder, address op) public view override returns (bool) {
+    return super.isApprovedForAll(holder, op);
+  }
+}`);
+
   const HINTS = {
+    'nft-metadata-change': [0, 'Often normal before the reveal, as long as the project freezes the metadata afterwards.', ['The collection is not revealed yet; the project has said it will freeze the metadata after the reveal.', 'The metadata is already frozen on chain, so this function can no longer be used.']],
+    'nft-no-max-supply': [0, 'Fine for open editions, where an unlimited supply is the plan and buyers are told so.', ['This is an open edition: an unlimited supply is the stated plan.', 'Minting ended, and the function that mints can no longer be called.']],
+    'nft-royalty-change': [1, 'Usually fine when the project publishes its royalty and marketplaces cap it anyway.', ['The royalty is published, and the owner key is held by a multisig.', 'Marketplaces in use cap royalties, so the owner can’t take more in practice.']],
     'floating-pragma': [1, 'Usually fine when the project’s build settings fix one compiler version, or the tests used one fixed version.', ['The project’s build settings fix one compiler version.', 'We tested with one fixed version, which this report names.']],
     'old-compiler': [1, 'Usually fine for code written when that version was normal, as long as it was tested with it.', ['This version was usual when the code was written, and the tests passed with it.', 'The project fixes this version on purpose, so that everyone gets the same code.']],
     'zero-address': [1, 'Usually fine when only the deployer or an admin sets this address, because a mistake would be noticed at once.', ['Only the person who sets up the contract, or its admin, can choose this address.', 'A wrong address would be noticed at once, and it can be set again.']],

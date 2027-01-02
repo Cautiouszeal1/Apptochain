@@ -25,12 +25,13 @@
 </div></section></div>
 
 <div class="view" id="token" hidden><section class="tight"><div class="in">
-  <h1>Token check</h1>
-  <p class="lead">Enter a token’s contract address to read its live facts, test it safely and make the token audit.</p>
+  <h1>Token and NFT check</h1>
+  <p class="lead">Enter a token’s or an NFT collection’s contract address to read its live facts and make the audit.</p>
   <form id="token-form" class="ask">
+    <div><label for="token-type">Type</label><select id="token-type"><option value="token">Token (ERC-20 / BEP-20)</option><option value="nft">NFT collection (ERC-721 / ERC-1155)</option></select></div>
     <div><label for="token-chain">Network</label><select id="token-chain"><option value="56">BNB Chain</option><option value="1">Ethereum</option><option value="8453">Base</option><option value="42161">Arbitrum One</option><option value="10">OP Mainnet</option><option value="137">Polygon</option><option value="43114">Avalanche C-Chain</option></select></div>
     <div class="grow"><label for="token-address">Contract address</label><input id="token-address" placeholder="0x…" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
-    <button class="btn gold">Check token</button>
+    <button class="btn gold">Check</button>
   </form>
   <div id="token-result" class="result" aria-live="polite"></div>
 </div></section></div>
@@ -61,7 +62,7 @@
   <form id="publish-form" class="sheet" novalidate>
     <div class="full"><span class="label">Audit PDF</span><div class="acts" style="margin-top:0"><label class="btn line file">Choose a PDF<input type="file" id="p-file" accept="application/pdf,.pdf"></label><button class="btn line" type="button" id="p-last" hidden>Use the report I just made</button></div><p class="note" id="p-picked">No file chosen</p></div>
     <div><label for="p-name">Project name</label><input id="p-name" maxlength="80"></div>
-    <div><label for="p-kind">Type of audit</label><select id="p-kind"><option>Token audit</option><option>Security audit</option></select></div>
+    <div><label for="p-kind">Type of audit</label><select id="p-kind"><option>Token audit</option><option>NFT audit</option><option>Security audit</option></select></div>
     <div><label for="p-date">Date</label><input id="p-date" type="date"></div>
     <div><label for="p-network">Network</label><input id="p-network" maxlength="40" placeholder="Optional"></div>
     <div class="full"><label for="p-address">Contract address</label><input id="p-address" maxlength="42" placeholder="Optional" autocapitalize="off" spellcheck="false"></div>

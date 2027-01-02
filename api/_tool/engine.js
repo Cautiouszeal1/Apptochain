@@ -389,6 +389,7 @@
         const fam = prj.family(c), allVars = fam.all.flatMap(x => x.vars), varOf = n => allVars.find(x => x.name === n);
         const allFns = fam.all.flatMap(x => x.fns), mine = c.fns, isLib = c.kind === 'library';
         const unknown = fam.unknown.join(' ');
+        const nftC = /721|1155/.test(unknown + ' ' + c.name + ' ' + c.bases.join(' ')) || fam.all.some(x => /721|1155/.test(x.name)), nft721 = /721/.test(unknown + ' ' + c.name + ' ' + c.bases.join(' ')) || fam.all.some(x => /721/.test(x.name));
         const ownable = /Ownable|AccessControl|Governed|Auth/.test(unknown) || fam.all.some(x => /Ownable|AccessControl/.test(x.name));
         const rx = (x, y) => T.slice(x, y + 1).map(t => t.v).join(' ');
         const selfBal = (x, y) => { for (let i = x; i <= y; i++) if ((v(i) === 'this' && (v(i + 1) === '.' && v(i + 2) === 'balance')) || (v(i) === 'address' && v(i + 2) === 'this' && v(i + 4) === '.' && v(i + 5) === 'balance')) return true; return false; };
@@ -442,7 +443,7 @@
               break;
             }
             const hook = s.ext.find(x => (tokenMoves.includes(x) && x.name !== 'transfer' || x.name === 'transfer' && x.args.length === 2) && s.writes.some(w => w.tok > x.tok && (w.own || w.keyed))) || s.calls.find(q => q.name === '_safeMint' && lateWrite(q.tok));
-            if (hook && entry && s.role !== 'admin' && !pays.length) { const w = lateWrite(hook.tok); if (w) add('token-reentrancy', u, hook.tok, { f, note: 'The token moves on line ' + T[hook.tok].line + ' and the record changes on line ' + T[w.tok].line + '.' }); }
+            if (hook && entry && s.role !== 'admin' && !pays.length && !(nftC && /safeMint/i.test(hook.name))) { const w = lateWrite(hook.tok); if (w) add('token-reentrancy', u, hook.tok, { f, note: 'The token moves on line ' + T[hook.tok].line + ' and the record changes on line ' + T[w.tok].line + '.' }); }
           }
 
           // Anyone can take the contract's money
@@ -539,8 +540,40 @@
             }
           });
 
+          /* --- NFT collections --- */
+          if (nftC && c.kind === 'contract') {
+            const cond = re => s.conds.some(q => s.has(q.r[0], q.r[1], i => re.test(v(i))));
+            const admin = s.role === 'admin' || s.tx, authz = /ownerOf|ApprovedOrOwner|isApprovedForAll|_checkAuthorized|getApproved|_isAuthorized/;
+            const mintQ = s.calls.find(q => /^_(safe)?[mM]int(Batch)?$/.test(q.name) || q.name === '_mintERC2309');
+            if (entry && admin) {
+              const uriW = s.writes.find(w => /uri|metadata|baseurl|base_url/i.test(w.name) && !/contracturi/i.test(w.name)) || s.calls.find(q => /^_?set(Base)?(Token)?URI$/i.test(q.name));
+              if (uriW && !cond(/frozen|freeze|locked|^lock|permanent|immutable/i)) add('nft-metadata-change', u, uriW.tok, { f });
+              const roy = s.calls.find(q => /^_set(Default|Token)Royalty$/.test(q.name)) || s.writes.find(w => /royalt/i.test(w.name) && !/receiver|recipient|wallet|address/i.test(w.name) && w.rhs && s.has(w.rhs[0], w.rhs[1], isParam));
+              if (roy && !s.conds.some(q => s.has(q.r[0], q.r[1], i => /^(<|<=)$/.test(v(i))) && s.has(q.r[0], q.r[1], i => isParam(i) || /royalt|fee|bps|numerator/i.test(v(i))))) add('nft-royalty-change', u, roy.tok, { f });
+              const take = s.calls.find(q => /^_(safe)?[tT]ransfer(From)?$/.test(q.name) && q.args.length >= 3 && s.has(q.args[0][0], q.args[0][1], isParam));
+              if (take && !authz.test(bodyText)) add('nft-owner-transfer', u, take.tok, { f });
+              const burn = s.calls.find(q => q.name === '_burn' && q.args.length === 1 && s.has(q.args[0][0], q.args[0][1], isParam));
+              if (burn && !authz.test(bodyText)) add('nft-owner-burn', u, burn.tok, { f });
+            }
+            if (entry && mintQ) {
+              if (nft721 && !cond(/max|cap|limit|supply|size|remaining|available/i) && !f.mods.some(m => /max|cap|limit|supply/i.test(m.name))) add('nft-no-max-supply', u, mintQ.tok, { f, sev: admin ? 'low' : undefined, note: admin ? 'Only the owner can mint here, but there is still no limit.' : '' });
+              const safe = s.calls.find(q => q.name === '_safeMint');
+              if (safe && !f.mods.some(m => /nonReentrant|noReentr|lock/i.test(m.name))) { const after = s.writes.find(w => w.tok > safe.tok && /mint|count|claim|supply|total|next|balance|index|id/i.test(w.name)); if (after) add('nft-safemint-reentry', u, safe.tok, { f, note: '"' + after.name + '" is updated after _safeMint.' }); }
+              if (!admin && f.mut === 'payable' && allVars.some(x => /price|cost/i.test(x.name)) && !s.has(a, b, i => v(i) === 'msg' && v(i + 2) === 'value')) add('nft-mint-unpaid', u, mintQ.tok, { f });
+            }
+            if (f.name === 'isApprovedForAll' && f.bs >= 0) {
+              for (let i = a; i < b; i++) {
+                if (v(i) !== '==' ) continue;
+                const names = [v(i - 1), v(i + 1)].filter(n => varOf(n) && !varOf(n).constant && !varOf(n).immutable);
+                if (!names.length || !s.has(i, b, q => v(q) === 'true')) continue;
+                const setter = allFns.find(g => g.bs >= 0 && g.kind !== 'constructor' && study(g, prj).writes.some(w => names.includes(w.name)));
+                if (setter) { add('nft-owner-operator', u, i, { f, note: setter.name + ' can change "' + names[0] + '".' }); break; }
+              }
+            }
+          }
+
           /* --- randomness --- */
-          const chance = /rand|winner|lottery|lotto|jackpot|seed|roll|dice|draw|spin|flip|guess|answer|luck|bet|play|result/i;
+          const chance = /rand|winner|lottery|lotto|jackpot|seed|roll|dice|draw|spin|flip|guess|answer|luck|bet|play|result|reveal|shuffle|rarit|trait/i;
           const blocky = i => (v(i) === 'block' && /^(timestamp|difficulty|prevrandao|number|coinbase|blockhash|gaslimit)$/.test(v(i + 2))) || v(i) === 'blockhash' || (v(i) === 'now' && minor < 7 && v(i - 1) !== '.');
           for (let i = a; i < b; i++) {
             if ((v(i) === 'keccak256' || v(i) === 'sha3' || v(i) === 'sha256') && v(i + 1) === '(') {
